@@ -79,7 +79,7 @@ create table if not exists public.flashcard_progress (
   artifact_id uuid not null references public.study_artifacts(id) on delete cascade,
   card_id text not null,
   actor_key text not null,
-  confidence text not null check (confidence in ('again', 'good', 'easy')),
+  confidence text not null check (confidence in ('again', 'hard', 'good', 'easy')),
   review_count integer not null default 1,
   updated_at timestamptz not null default now(),
   unique (artifact_id, card_id, actor_key)

@@ -93,7 +93,7 @@ export function SpotlightNavbar({
       ref={navRef}
       aria-label="Primary sections"
       className={cn(
-        "relative hidden h-10 items-center overflow-hidden rounded-full border border-slate-200/80 bg-white/80 px-1.5 backdrop-blur-md dark:border-slate-800 dark:bg-[#121826]/85 md:flex",
+        "relative hidden h-10 items-center overflow-hidden rounded-full border border-outline-variant bg-surface-container-low/90 px-1.5 backdrop-blur-md md:flex",
         className
       )}
     >
@@ -114,8 +114,8 @@ export function SpotlightNavbar({
               className={cn(
                 "rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors",
                 activeIndex === idx
-                  ? "text-slate-950 dark:text-white"
-                  : "text-slate-600 hover:text-slate-950 dark:text-slate-400 dark:hover:text-white"
+                  ? "bg-surface-container-highest text-on-surface"
+                  : "text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
               )}
             >
               {item.label}

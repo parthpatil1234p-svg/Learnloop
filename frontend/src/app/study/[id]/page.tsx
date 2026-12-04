@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
+  AlertTriangle,
   ArrowLeft,
   BookOpen,
   Cloud,
@@ -89,9 +90,9 @@ export default function StudyWorkspacePage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#0a0e17] text-slate-200">
+      <div className="flex min-h-screen items-center justify-center bg-surface-container-lowest text-on-surface">
         <div className="flex items-center gap-3 font-mono text-sm">
-          <Loader2 className="h-5 w-5 animate-spin text-indigo-400" />
+          <Loader2 className="h-5 w-5 animate-spin text-primary" />
           <span>Loading Obsidian Study Workspace…</span>
         </div>
       </div>
@@ -100,11 +101,11 @@ export default function StudyWorkspacePage() {
 
   if (error || !detail) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
-        <p className="text-sm font-semibold text-rose-500">{error || "Study Set not found."}</p>
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-surface-container-lowest p-6 text-center">
+        <p className="text-sm font-semibold text-error">{error || "Study Set not found."}</p>
         <Link
           href="/"
-          className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-500"
+          className="rounded-xl bg-primary-container px-4 py-2 text-xs font-semibold text-on-primary transition hover:opacity-90"
         >
           Back to Learnloop Home
         </Link>
@@ -115,49 +116,46 @@ export default function StudyWorkspacePage() {
   const hasReadySources = detail.sources.some((s) => s.status === "ready");
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden">
+    <div className="flex h-screen flex-col overflow-hidden bg-surface-container-lowest text-on-surface">
       {/* Top Workspace Header */}
-      <header className="flex h-14 shrink-0 items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur-md dark:border-slate-800/70 dark:bg-[#0a0e17]/90">
+      <header className="flex h-14 shrink-0 items-center justify-between border-b border-outline-variant bg-surface-container-low/95 px-4 backdrop-blur-md">
         <div className="flex min-w-0 items-center gap-3">
           <Link
             href="/"
             aria-label="Back to home"
-            className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+            className="rounded-lg p-1.5 text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface"
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 shrink-0 text-indigo-500" />
-            <span className="hidden font-bold tracking-tight text-slate-900 sm:inline dark:text-white">
-              Learnloop
-            </span>
+            <Sparkles className="h-4 w-4 shrink-0 text-primary" />
+            <span className="hidden font-bold tracking-tight text-on-surface sm:inline">Learnloop</span>
           </div>
-          <span className="hidden text-slate-400 sm:inline">/</span>
-          <h1 className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
-            {detail.study_set.title}
-          </h1>
+          <span className="hidden text-on-surface-variant sm:inline">/</span>
+          <h1 className="truncate text-sm font-semibold text-on-surface">{detail.study_set.title}</h1>
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
           <BackendStatusPill />
           {detail.offline_preview && (
-            <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 font-mono text-[10px] text-amber-600 dark:text-amber-300">
+            <span className="inline-flex items-center gap-1 rounded-full border border-warning/30 bg-warning-container px-2.5 py-1 font-mono text-[10px] text-warning">
+              <AlertTriangle className="h-3 w-3" />
               Offline Demo Preview
             </span>
           )}
           <button
             type="button"
             onClick={() => !userEmail && setAuthOpen(true)}
-            className="hidden items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1 font-mono text-[11px] text-slate-600 sm:inline-flex dark:border-slate-800 dark:bg-[#181f2e] dark:text-slate-300"
+            className="hidden items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container px-2.5 py-1 font-mono text-[11px] text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface sm:inline-flex"
           >
-            <Cloud className="h-3.5 w-3.5 text-cyan-500" />
+            <Cloud className="h-3.5 w-3.5 text-secondary" />
             <span>{userEmail ? userEmail.split("@")[0] : "Guest Sync"}</span>
           </button>
           <button
             type="button"
             onClick={toggleTheme}
             aria-label="Toggle theme"
-            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+            className="rounded-lg p-1.5 text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface"
           >
             {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
@@ -165,7 +163,7 @@ export default function StudyWorkspacePage() {
             type="button"
             onClick={() => setSettingsOpen(true)}
             aria-label="Settings"
-            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+            className="rounded-lg p-1.5 text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface"
           >
             <Settings className="h-4 w-4" />
           </button>
@@ -173,7 +171,7 @@ export default function StudyWorkspacePage() {
       </header>
 
       {/* Mobile Pill Switcher (< lg) */}
-      <div className="flex shrink-0 items-center gap-1.5 overflow-x-auto border-b border-slate-200 bg-white px-3 py-2 lg:hidden dark:border-slate-800/70 dark:bg-[#121826]">
+      <div className="flex shrink-0 items-center gap-1.5 overflow-x-auto border-b border-outline-variant bg-surface-container-low px-3 py-2 lg:hidden">
         {(
           [
             { id: "sources", label: `Sources (${detail.sources.length})` },
@@ -195,8 +193,8 @@ export default function StudyWorkspacePage() {
             className={cn(
               "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition",
               mobilePane === item.id
-                ? "bg-indigo-600 text-white"
-                : "bg-slate-100 text-slate-600 dark:bg-[#181f2e] dark:text-slate-300"
+                ? "bg-primary-container text-on-primary"
+                : "bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
             )}
           >
             {item.label}
@@ -206,14 +204,13 @@ export default function StudyWorkspacePage() {
 
       {/* Active Citation Toast */}
       {activeCitationNotice && (
-        <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-full border border-cyan-500/40 bg-[#121826]/95 px-4 py-2 font-mono text-xs text-cyan-300 shadow-xl backdrop-blur">
+        <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-full border border-secondary/40 bg-surface-container-low/95 px-4 py-2 font-mono text-xs text-secondary shadow-xl backdrop-blur">
           Cited [{activeCitationNotice.ref}]: {activeCitationNotice.source_title} · {activeCitationNotice.locator}
         </div>
       )}
 
       {/* 3-Pane Desktop / Responsive Workspace */}
       <div className="flex min-h-0 flex-1 overflow-hidden">
-        {/* Left Sources Rail */}
         <div
           className={cn(
             "h-full w-full shrink-0 lg:block lg:w-[280px]",
@@ -229,17 +226,16 @@ export default function StudyWorkspacePage() {
           />
         </div>
 
-        {/* Center Study Canvas */}
         <main
           className={cn(
-            "flex min-w-0 flex-1 flex-col overflow-hidden bg-slate-50 dark:bg-[#0a0e17]",
+            "flex min-w-0 flex-1 flex-col overflow-hidden bg-surface-container-lowest",
             mobilePane === "notes" || mobilePane === "flashcards" || mobilePane === "quiz"
               ? "flex"
               : "hidden lg:flex"
           )}
         >
           {/* Desktop Tab Switcher */}
-          <div className="hidden shrink-0 items-center justify-between border-b border-slate-200 bg-white px-6 pt-3 lg:flex dark:border-slate-800/70 dark:bg-[#0a0e17]">
+          <div className="hidden shrink-0 items-center justify-between border-b border-outline-variant bg-surface-container-lowest px-6 pt-3 lg:flex">
             <div className="flex items-center gap-6" role="tablist">
               {(
                 [
@@ -260,8 +256,8 @@ export default function StudyWorkspacePage() {
                   className={cn(
                     "flex items-center gap-2 border-b-2 pb-3 text-sm font-semibold transition",
                     centerTab === id
-                      ? "border-indigo-500 text-indigo-600 dark:text-indigo-300"
-                      : "border-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                      ? "border-primary text-primary"
+                      : "border-transparent text-on-surface-variant hover:text-on-surface"
                   )}
                 >
                   <Icon className="h-4 w-4" />
@@ -269,7 +265,7 @@ export default function StudyWorkspacePage() {
                 </button>
               ))}
             </div>
-            <span className="pb-2 font-mono text-xs text-slate-500">
+            <span className="pb-2 font-mono text-xs text-on-surface-variant">
               {detail.sources.filter((s) => s.status === "ready").length} ready sources indexed
             </span>
           </div>
@@ -306,7 +302,6 @@ export default function StudyWorkspacePage() {
           </div>
         </main>
 
-        {/* Right AI Tutor Drawer */}
         <div
           className={cn(
             "h-full w-full shrink-0 lg:block lg:w-[360px]",

@@ -4,48 +4,98 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg-canvas: #f8fafc;
-  --bg-surface-low: #ffffff;
-  --bg-surface: #f1f5f9;
-  --bg-surface-high: #e2e8f0;
-  --ink-primary: #0f172a;
-  --ink-muted: #475569;
-  --border-subtle: #cbd5e1;
-  --accent-indigo: #4f46e5;
-  --accent-cyan: #0891b2;
-  --accent-emerald: #059669;
-  --accent-error: #dc2626;
+  --surface-container-lowest: #f8fafc;
+  --surface-container-low: #ffffff;
+  --surface-container: #ffffff;
+  --surface-container-high: #f1f5f9;
+  --surface-container-highest: #e2e8f0;
+  --primary-container: #4f46e5;
+  --primary: #4f46e5;
+  --on-primary: #ffffff;
+  --secondary: #0e7490;
+  --secondary-container: rgba(8, 145, 178, 0.12);
+  --tertiary: #047857;
+  --tertiary-container: rgba(5, 150, 105, 0.12);
+  --warning: #b45309;
+  --warning-container: rgba(180, 83, 9, 0.12);
+  --error: #dc2626;
+  --error-container: rgba(220, 38, 38, 0.12);
+  --on-surface: #0f172a;
+  --on-surface-variant: #475569;
+  --outline-variant: #cbd5e1;
+  --focus-ring: #4f46e5;
+  --disabled: #94a3b8;
+  --scrim: rgba(15, 23, 42, 0.4);
   --stripe-color: #ffffff;
 }
 
 .dark {
-  --bg-canvas: #0a0e17;
-  --bg-surface-low: #121826;
-  --bg-surface: #181f2e;
-  --bg-surface-high: #262a34;
-  --ink-primary: #dfe2ef;
-  --ink-muted: #94a3b8;
-  --border-subtle: rgba(70, 69, 84, 0.45);
-  --accent-indigo: #6366f1;
-  --accent-cyan: #06b6d4;
-  --accent-emerald: #10b981;
-  --accent-error: #ffb4ab;
+  --surface-container-lowest: #0a0e17;
+  --surface-container-low: #121826;
+  --surface-container: #1a2133;
+  --surface-container-high: #232b3f;
+  --surface-container-highest: #2d3750;
+  --primary-container: #4f46e5;
+  --primary: #c0c1ff;
+  --on-primary: #ffffff;
+  --secondary: #4cd7f6;
+  --secondary-container: rgba(6, 182, 212, 0.15);
+  --tertiary: #4edea3;
+  --tertiary-container: rgba(16, 185, 129, 0.15);
+  --warning: #fbbf24;
+  --warning-container: rgba(251, 191, 36, 0.15);
+  --error: #ffb4ab;
+  --error-container: rgba(255, 180, 171, 0.15);
+  --on-surface: #e2e8f0;
+  --on-surface-variant: #94a3b8;
+  --outline-variant: #1e293b;
+  --focus-ring: #818cf8;
+  --disabled: #475569;
+  --scrim: rgba(2, 6, 23, 0.6);
   --stripe-color: #000000;
 }
 
 @theme inline {
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+
+  --color-surface-container-lowest: var(--surface-container-lowest);
+  --color-surface-container-low: var(--surface-container-low);
+  --color-surface-container: var(--surface-container);
+  --color-surface-container-high: var(--surface-container-high);
+  --color-surface-container-highest: var(--surface-container-highest);
+  --color-primary-container: var(--primary-container);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-secondary: var(--secondary);
+  --color-secondary-container: var(--secondary-container);
+  --color-tertiary: var(--tertiary);
+  --color-tertiary-container: var(--tertiary-container);
+  --color-warning: var(--warning);
+  --color-warning-container: var(--warning-container);
+  --color-error: var(--error);
+  --color-error-container: var(--error-container);
+  --color-on-surface: var(--on-surface);
+  --color-on-surface-variant: var(--on-surface-variant);
+  --color-outline-variant: var(--outline-variant);
+  --color-focus-ring: var(--focus-ring);
+  --color-disabled: var(--disabled);
+  --color-scrim: var(--scrim);
 }
 
 body {
-  background-color: var(--bg-canvas);
-  color: var(--ink-primary);
+  background-color: var(--surface-container-lowest);
+  color: var(--on-surface);
   font-family: var(--font-sans);
 }
 
+*:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
 .studio-grid-bg {
-  background-image: radial-gradient(rgba(99, 102, 241, 0.1) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(192, 193, 255, 0.09) 1px, transparent 1px);
   background-size: 28px 28px;
 }
 
@@ -78,12 +128,12 @@ body {
   border-color: transparent;
   border-image: conic-gradient(
       from var(--glow-angle),
-      var(--glow-color-1, #6366f1),
-      var(--glow-color-2, #06b6d4),
-      var(--glow-color-3, #10b981),
+      var(--glow-color-1, #4f46e5),
+      var(--glow-color-2, #4cd7f6),
+      var(--glow-color-3, #4edea3),
       var(--glow-color-4, #818cf8),
-      var(--glow-color-5, #22d3ee),
-      var(--glow-color-1, #6366f1)
+      var(--glow-color-5, #06b6d4),
+      var(--glow-color-1, #4f46e5)
     )
     1;
   animation: glow-rotate var(--glow-animation-duration, 5s) linear infinite;
@@ -98,7 +148,7 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.25);
+  background: rgba(148, 163, 184, 0.28);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {

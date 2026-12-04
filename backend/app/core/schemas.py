@@ -59,7 +59,7 @@ class StructuredNotesSchema(BaseModel):
 # ---------- Flashcards Schema (flashcards_v1.md) ----------
 
 FlashcardDifficulty = Literal["easy", "medium", "hard"]
-FlashcardConfidence = Literal["again", "good", "easy"]
+FlashcardConfidence = Literal["again", "hard", "good", "easy"]
 
 
 class FlashcardItem(BaseModel):

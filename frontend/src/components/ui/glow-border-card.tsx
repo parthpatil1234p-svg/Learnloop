@@ -43,7 +43,7 @@ export const GlowBorderCard = React.forwardRef<HTMLDivElement, GlowBorderCardPro
       <div
         ref={ref}
         className={cn(
-          "relative isolate overflow-hidden rounded-xl border border-slate-200/80 bg-white/85 backdrop-blur-md dark:border-slate-800/80 dark:bg-[#121826]/90",
+          "relative isolate overflow-hidden rounded-xl border border-outline-variant bg-surface-container-low/95 backdrop-blur-md",
           className
         )}
         style={

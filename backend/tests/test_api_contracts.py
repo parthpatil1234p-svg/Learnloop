@@ -1,6 +1,8 @@
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 
 from app.core.auth import ActorContext, assert_study_set_access
+from app.core.schemas import FlashcardProgressRequest
 from app.main import app
 
 client = TestClient(app)
@@ -41,3 +43,14 @@ def test_private_study_set_blocks_other_actors() -> None:
     with pytest.raises(HTTPException) as exc_info:
         assert_study_set_access(private_row, other_actor, require_write=False)
     assert exc_info.value.status_code == 403
+
+
+def test_flashcard_progress_accepts_all_four_rating_states() -> None:
+    import pytest
+
+    for rating in ("again", "hard", "good", "easy"):
+        req = FlashcardProgressRequest(artifact_id="art-1", card_id="card_1", confidence=rating)
+        assert req.confidence == rating
+
+    with pytest.raises(ValidationError):
+        FlashcardProgressRequest(artifact_id="art-1", card_id="card_1", confidence="invalid")  # type: ignore[arg-type]

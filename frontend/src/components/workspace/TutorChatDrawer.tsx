@@ -5,7 +5,7 @@ import ReactMarkdown from "react-markdown";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
-import { Loader2, Send, Sparkles } from "lucide-react";
+import { AlertTriangle, Loader2, Send, Sparkles } from "lucide-react";
 import { streamTutorChat } from "@/lib/api";
 import type { ChatMessageRecord, CitationRef } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -22,6 +22,16 @@ const STARTER_PROMPTS = [
   "What exam traps should I watch for?",
   "Give me a 2-question Socratic check",
 ];
+
+function isLowConfidenceGap(content: string): boolean {
+  const lower = content.toLowerCase();
+  return (
+    lower.includes("don't cover") ||
+    lower.includes("do not cover") ||
+    lower.includes("not found in your") ||
+    lower.includes("not covered in")
+  );
+}
 
 export function TutorChatDrawer({
   studySetId,
@@ -110,35 +120,40 @@ export function TutorChatDrawer({
   };
 
   return (
-    <aside className="flex h-full flex-col border-l border-slate-200 bg-white dark:border-slate-800/70 dark:bg-[#121826]">
-      <div className="space-y-3 border-b border-slate-200 p-4 dark:border-slate-800/70">
+    <aside className="flex h-full flex-col border-l border-outline-variant bg-surface-container-low">
+      <div className="space-y-3 border-b border-outline-variant p-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-indigo-500" />
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white">AI Study Tutor</h2>
+            <Sparkles className="h-4 w-4 text-primary" />
+            <h2 className="text-sm font-bold text-on-surface">AI Study Tutor</h2>
           </div>
-          <span className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400">
+          <span
+            className={cn(
+              "font-mono text-[11px]",
+              allowGeneral ? "text-warning" : "text-tertiary"
+            )}
+          >
             {streaming ? "Streaming…" : allowGeneral ? "Hybrid Mode" : "Strict Grounded"}
           </span>
         </div>
 
         <div className="space-y-2 text-xs">
           <label className="flex cursor-pointer items-center justify-between gap-2">
-            <span className="text-slate-600 dark:text-slate-300">Allow General Knowledge</span>
+            <span className="text-on-surface-variant">Allow General Knowledge</span>
             <input
               type="checkbox"
               checked={allowGeneral}
               onChange={(e) => setAllowGeneral(e.target.checked)}
-              className="h-4 w-4 accent-indigo-600"
+              className="h-4 w-4 accent-[#4F46E5]"
             />
           </label>
           <label className="flex cursor-pointer items-center justify-between gap-2">
-            <span className="text-slate-600 dark:text-slate-300">Socratic Tutor Mode</span>
+            <span className="text-on-surface-variant">Socratic Tutor Mode</span>
             <input
               type="checkbox"
               checked={socraticMode}
               onChange={(e) => setSocraticMode(e.target.checked)}
-              className="h-4 w-4 accent-cyan-500"
+              className="h-4 w-4 accent-[#0E7490]"
             />
           </label>
         </div>
@@ -147,9 +162,9 @@ export function TutorChatDrawer({
       <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto p-4">
         {messages.length === 0 && (
           <div className="space-y-3 pt-4">
-            <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+            <p className="text-xs leading-relaxed text-on-surface-variant">
               Ask questions strictly grounded in your uploaded video & documents. Toggle{" "}
-              <strong className="text-slate-700 dark:text-slate-200">Socratic Mode</strong> for guided hints instead of direct answers.
+              <strong className="text-on-surface">Socratic Mode</strong> for guided hints instead of direct answers.
             </p>
             <div className="flex flex-col gap-2">
               {STARTER_PROMPTS.map((prompt) => (
@@ -158,7 +173,7 @@ export function TutorChatDrawer({
                   type="button"
                   disabled={!hasReadySources}
                   onClick={() => sendMessage(prompt)}
-                  className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-left text-xs text-slate-700 transition hover:border-indigo-400 dark:border-slate-800 dark:bg-[#181f2e] dark:text-slate-300"
+                  className="rounded-xl border border-outline-variant bg-surface-container px-3 py-2 text-left text-xs text-on-surface transition hover:bg-surface-container-high disabled:text-disabled"
                 >
                   {prompt}
                 </button>
@@ -167,49 +182,61 @@ export function TutorChatDrawer({
           </div>
         )}
 
-        {messages.map((msg) => (
-          <div
-            key={msg.id}
-            className={cn("flex flex-col gap-1.5", msg.role === "user" ? "items-end" : "items-start")}
-          >
+        {messages.map((msg) => {
+          const showGapWarning = msg.role === "assistant" && isLowConfidenceGap(msg.content);
+          return (
             <div
-              className={cn(
-                "max-w-[92%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed",
-                msg.role === "user"
-                  ? "rounded-tr-sm border border-indigo-500/30 bg-indigo-500/15 text-slate-900 dark:text-white"
-                  : "rounded-tl-sm border border-slate-200 bg-slate-50 text-slate-800 dark:border-slate-800 dark:bg-[#181f2e] dark:text-slate-200"
-              )}
+              key={msg.id}
+              className={cn("flex flex-col gap-1.5", msg.role === "user" ? "items-end" : "items-start")}
             >
-              {msg.content ? (
-                <div className="prose prose-xs max-w-none dark:prose-invert prose-p:my-1 prose-ul:my-1">
-                  <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>
-                    {msg.content}
-                  </ReactMarkdown>
-                </div>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 text-slate-400">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  Retrieving sources…
-                </span>
-              )}
+              <div
+                className={cn(
+                  "max-w-[92%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed",
+                  msg.role === "user"
+                    ? "rounded-tr-sm border border-primary/35 bg-primary-container text-on-primary"
+                    : showGapWarning
+                      ? "rounded-tl-sm border border-warning/40 bg-warning-container text-on-surface"
+                      : "rounded-tl-sm border border-outline-variant bg-surface-container text-on-surface"
+                )}
+              >
+                {showGapWarning && (
+                  <div className="mb-1.5 flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase text-warning">
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                    <span>Not Found in Uploaded Material</span>
+                  </div>
+                )}
 
-              {msg.citations && msg.citations.length > 0 && (
-                <div className="mt-2.5 flex flex-wrap gap-1 border-t border-slate-200/70 pt-2 dark:border-slate-700/60">
-                  {msg.citations.slice(0, 4).map((cit) => (
-                    <button
-                      key={cit.ref}
-                      type="button"
-                      onClick={() => onCitationClick(cit)}
-                      className="rounded border border-cyan-500/30 bg-cyan-500/15 px-1.5 py-0.5 font-mono text-[10px] text-cyan-700 hover:bg-cyan-500/25 dark:text-cyan-300"
-                    >
-                      [{cit.ref}] {cit.locator}
-                    </button>
-                  ))}
-                </div>
-              )}
+                {msg.content ? (
+                  <div className="prose prose-xs max-w-none text-inherit dark:prose-invert prose-p:my-1 prose-ul:my-1">
+                    <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>
+                      {msg.content}
+                    </ReactMarkdown>
+                  </div>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 text-on-surface-variant">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Retrieving sources…
+                  </span>
+                )}
+
+                {msg.citations && msg.citations.length > 0 && (
+                  <div className="mt-2.5 flex flex-wrap gap-1 border-t border-outline-variant pt-2">
+                    {msg.citations.slice(0, 4).map((cit) => (
+                      <button
+                        key={cit.ref}
+                        type="button"
+                        onClick={() => onCitationClick(cit)}
+                        className="rounded border border-secondary/35 bg-secondary-container px-1.5 py-0.5 font-mono text-[10px] text-secondary transition hover:opacity-80"
+                      >
+                        [{cit.ref}] {cit.locator}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       <form
@@ -217,22 +244,22 @@ export function TutorChatDrawer({
           e.preventDefault();
           sendMessage(input);
         }}
-        className="border-t border-slate-200 p-3 dark:border-slate-800/70"
+        className="border-t border-outline-variant p-3"
       >
-        <div className="flex items-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 focus-within:border-indigo-500 dark:border-slate-700 dark:bg-[#181f2e]">
+        <div className="flex items-center gap-2 rounded-xl border border-outline-variant bg-surface-container px-3 py-2 focus-within:border-focus-ring">
           <input
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             disabled={!hasReadySources || streaming}
             placeholder={hasReadySources ? "Ask about your study sources..." : "Add a source first..."}
-            className="flex-1 bg-transparent text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-white"
+            className="flex-1 bg-transparent text-xs text-on-surface placeholder:text-on-surface-variant focus:outline-none disabled:text-disabled"
           />
           <button
             type="submit"
             disabled={!input.trim() || !hasReadySources || streaming}
             aria-label="Send message"
-            className="rounded-lg bg-indigo-600 p-1.5 text-white transition hover:bg-indigo-500 disabled:opacity-40"
+            className="rounded-lg bg-primary-container p-1.5 text-on-primary transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {streaming ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
           </button>

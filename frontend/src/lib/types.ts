@@ -2,7 +2,7 @@ export type SourceType = "youtube" | "pdf" | "pptx" | "docx" | "text";
 export type SourceStatus = "queued" | "processing" | "ready" | "needs_transcript" | "failed";
 export type NoteMode = "executive_summary" | "structured_outline" | "key_concepts" | "eli5_cheatsheet";
 export type FlashcardDifficulty = "easy" | "medium" | "hard";
-export type FlashcardConfidence = "again" | "good" | "easy";
+export type FlashcardConfidence = "again" | "hard" | "good" | "easy";
 export type QuizDifficulty = "easy" | "medium" | "hard";
 
 export interface StudySetSummary {
