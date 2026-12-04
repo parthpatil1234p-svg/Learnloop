@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, Clock, WifiOff } from "lucide-react";
 import { checkBackendHealth } from "@/lib/api";
 import type { HealthStatus } from "@/lib/types";
 
@@ -44,19 +44,19 @@ export function BackendStatusPill() {
     return (
       <div
         title={hasAi ? "FastAPI backend & AI providers online" : "Backend online (add API key in Settings or .env)"}
-        className="hidden items-center gap-1.5 rounded-full border border-tertiary/30 bg-tertiary-container px-3 py-1 font-mono text-xs text-tertiary md:inline-flex"
+        className="hidden items-center gap-1.5 rounded-[6px] border border-tertiary/35 bg-tertiary-container px-2.5 py-1 font-mono text-[11px] font-medium text-tertiary md:inline-flex"
       >
-        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-        <span>{hasAi ? "AI Engine Ready" : "API Online"}</span>
+        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+        <span>{hasAi ? "Engine Ready" : "API Online"}</span>
       </div>
     );
   }
 
   if (state === "waking") {
     return (
-      <div className="hidden items-center gap-2 rounded-full border border-warning/30 bg-warning-container px-3 py-1 font-mono text-xs text-warning md:inline-flex">
-        <span className="h-2 w-2 animate-pulse rounded-full bg-warning" />
-        <span>Waking AI Engine…</span>
+      <div className="hidden items-center gap-1.5 rounded-[6px] border border-warning/35 bg-warning-container px-2.5 py-1 font-mono text-[11px] font-medium text-warning md:inline-flex">
+        <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+        <span>Waking Engine…</span>
       </div>
     );
   }
@@ -64,9 +64,9 @@ export function BackendStatusPill() {
   return (
     <div
       title="Backend unreachable — Demo Preview remains interactive"
-      className="hidden items-center gap-2 rounded-full border border-outline-variant bg-surface-container-high px-3 py-1 font-mono text-xs text-on-surface-variant md:inline-flex"
+      className="hidden items-center gap-1.5 rounded-[6px] border border-outline-variant bg-surface-container-low px-2.5 py-1 font-mono text-[11px] font-medium text-on-surface-variant md:inline-flex"
     >
-      <span className="h-2 w-2 rounded-full bg-on-surface-variant" />
+      <WifiOff className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
       <span>Preview Mode</span>
     </div>
   );

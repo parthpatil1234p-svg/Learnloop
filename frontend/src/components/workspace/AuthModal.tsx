@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, CheckCircle2, Eye, EyeOff, LogIn, Sparkles, X, XCircle } from "lucide-react";
+import { AlertTriangle, BookMarked, CheckCircle2, Eye, EyeOff, LogIn, X, XCircle } from "lucide-react";
 import { useDialogDismiss } from "@/hooks/useDialogDismiss";
 import { claimGuestStudySets } from "@/lib/api";
 import { isSupabaseConfigured } from "@/lib/env";
@@ -77,16 +77,16 @@ export function AuthModal({ open, onClose, onAuthSuccess }: AuthModalProps) {
   return (
     <div
       onClick={handleBackdropClick}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-title"
     >
-      <div className="w-full max-w-md rounded-2xl border border-outline-variant bg-surface-container-low p-6 shadow-2xl">
-        <div className="mb-4 flex items-center justify-between">
+      <div className="w-full max-w-md rounded-[8px] border border-outline-variant bg-surface-container p-6">
+        <div className="mb-4 flex items-center justify-between border-b border-outline-variant pb-3">
           <div className="flex items-center gap-2">
-            <LogIn className="h-5 w-5 text-primary" />
-            <h2 id="auth-title" className="text-base font-bold text-on-surface">
+            <LogIn className="h-4 w-4 text-primary" strokeWidth={1.5} />
+            <h2 id="auth-title" className="font-serif text-xl font-semibold text-on-surface">
               {mode === "signin" ? "Sign in to sync Study Sets" : "Create your Learnloop account"}
             </h2>
           </div>
@@ -94,40 +94,40 @@ export function AuthModal({ open, onClose, onAuthSuccess }: AuthModalProps) {
             type="button"
             onClick={onClose}
             aria-label="Close sign in"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface"
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" strokeWidth={1.5} />
           </button>
         </div>
 
-        <div className="mb-4 flex items-center gap-2 rounded-xl border border-secondary/30 bg-secondary-container p-3 text-xs text-secondary">
-          <Sparkles className="h-4 w-4 shrink-0" />
+        <div className="mb-4 flex items-start gap-2 rounded-[6px] border border-secondary/35 bg-secondary-container p-3 text-xs leading-relaxed text-secondary">
+          <BookMarked className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
           <span>Guest Study Sets automatically migrate into your account when you sign in.</span>
         </div>
 
         {!configured && (
-          <p className="mb-3 flex items-start gap-2 rounded-lg border border-warning/30 bg-warning-container p-2.5 text-xs text-warning">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <p className="mb-3 flex items-start gap-2 rounded-[6px] border border-warning/35 bg-warning-container p-2.5 text-xs text-warning">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
             <span>Supabase URL/Anon key not configured in environment — Guest mode remains fully active.</span>
           </p>
         )}
 
         {error && (
-          <p className="mb-3 flex items-start gap-2 rounded-lg border border-error/35 bg-error-container p-2.5 text-xs text-error">
-            <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <p className="mb-3 flex items-start gap-2 rounded-[6px] border border-error/35 bg-error-container p-2.5 text-xs text-error">
+            <XCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
             <span>{error}</span>
           </p>
         )}
         {message && (
-          <p className="mb-3 flex items-start gap-2 rounded-lg border border-tertiary/35 bg-tertiary-container p-2.5 text-xs text-tertiary">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+          <p className="mb-3 flex items-start gap-2 rounded-[6px] border border-tertiary/35 bg-tertiary-container p-2.5 text-xs text-tertiary">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
             <span>{message}</span>
           </p>
         )}
 
         <form onSubmit={handleEmailAuth} className="space-y-3">
           <div>
-            <label htmlFor="auth-email" className="mb-1 block text-xs font-medium text-on-surface-variant">
+            <label htmlFor="auth-email" className="mb-1 block font-mono text-xs uppercase tracking-wider text-on-surface-variant">
               Email
             </label>
             <input
@@ -138,11 +138,11 @@ export function AuthModal({ open, onClose, onAuthSuccess }: AuthModalProps) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="student@university.edu"
-              className="min-h-11 w-full rounded-xl border border-outline-variant bg-surface-container px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant"
+              className="min-h-11 w-full rounded-[6px] border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant"
             />
           </div>
           <div>
-            <label htmlFor="auth-password" className="mb-1 block text-xs font-medium text-on-surface-variant">
+            <label htmlFor="auth-password" className="mb-1 block font-mono text-xs uppercase tracking-wider text-on-surface-variant">
               Password
             </label>
             <div className="relative">
@@ -155,15 +155,19 @@ export function AuthModal({ open, onClose, onAuthSuccess }: AuthModalProps) {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Minimum 6 characters"
-                className="min-h-11 w-full rounded-xl border border-outline-variant bg-surface-container py-2 pl-3 pr-11 text-sm text-on-surface placeholder:text-on-surface-variant"
+                className="min-h-11 w-full rounded-[6px] border border-outline-variant bg-surface-container-lowest py-2 pl-3 pr-11 text-sm text-on-surface placeholder:text-on-surface-variant"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? "Hide password" : "Show password"}
-                className="absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface"
+                className="absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-[6px] text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface"
               >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4" strokeWidth={1.5} />
+                ) : (
+                  <Eye className="h-4 w-4" strokeWidth={1.5} />
+                )}
               </button>
             </div>
           </div>
@@ -171,7 +175,7 @@ export function AuthModal({ open, onClose, onAuthSuccess }: AuthModalProps) {
           <button
             type="submit"
             disabled={loading || !configured}
-            className="min-h-11 w-full rounded-xl bg-primary-container py-2.5 text-sm font-semibold text-on-primary transition hover:opacity-90 disabled:cursor-not-allowed disabled:bg-surface-container-highest disabled:text-on-surface-variant disabled:opacity-80"
+            className="min-h-11 w-full rounded-[6px] border border-primary bg-primary-container py-2.5 text-sm font-medium text-on-primary transition hover:opacity-90 disabled:cursor-not-allowed disabled:border-outline-variant disabled:bg-surface-container-highest disabled:text-on-surface-variant"
           >
             {loading ? "Authenticating…" : mode === "signin" ? "Sign In" : "Create Account"}
           </button>
@@ -181,7 +185,7 @@ export function AuthModal({ open, onClose, onAuthSuccess }: AuthModalProps) {
           <button
             type="button"
             onClick={handleGoogleOAuth}
-            className="mt-3 w-full rounded-xl border border-outline-variant bg-surface-container py-2.5 text-xs font-semibold text-on-surface transition hover:bg-surface-container-high"
+            className="mt-3 w-full rounded-[6px] border border-outline-variant bg-surface-container-low py-2.5 text-xs font-medium text-on-surface transition hover:bg-surface-container-high"
           >
             Continue with Google
           </button>
@@ -196,7 +200,7 @@ export function AuthModal({ open, onClose, onAuthSuccess }: AuthModalProps) {
               setError("");
               setMessage("");
             }}
-            className="font-semibold text-primary hover:underline"
+            className="font-medium text-secondary hover:underline"
           >
             {mode === "signin" ? "Create an account" : "Sign in"}
           </button>

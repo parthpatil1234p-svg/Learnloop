@@ -5,7 +5,7 @@ import ReactMarkdown from "react-markdown";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
-import { AlertTriangle, Loader2, Send, Sparkles } from "lucide-react";
+import { AlertTriangle, Loader2, MessageSquareQuote, Send } from "lucide-react";
 import { streamTutorChat } from "@/lib/api";
 import type { ChatMessageRecord, CitationRef } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -122,22 +122,24 @@ export function TutorChatDrawer({
   return (
     <aside className="flex h-full flex-col bg-surface-container-low lg:border-l lg:border-outline-variant">
       <div className="space-y-3 border-b border-outline-variant p-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-primary" />
-            <h2 className="text-sm font-bold text-on-surface">AI Study Tutor</h2>
+            <MessageSquareQuote className="h-4 w-4 text-primary" strokeWidth={1.5} />
+            <h2 className="font-serif text-base font-semibold text-on-surface">AI Study Tutor</h2>
           </div>
           <span
             className={cn(
-              "font-mono text-[11px]",
-              allowGeneral ? "text-warning" : "text-tertiary"
+              "rounded-[4px] border px-2 py-0.5 font-mono text-[11px]",
+              allowGeneral
+                ? "border-warning/35 bg-warning-container text-warning"
+                : "border-tertiary/35 bg-tertiary-container text-tertiary"
             )}
           >
             {streaming ? "Streaming…" : allowGeneral ? "Hybrid Mode" : "Strict Grounded"}
           </span>
         </div>
 
-        <div className="space-y-2.5 text-xs">
+        <div className="space-y-2 text-xs">
           <div className="flex min-h-8 items-center justify-between gap-3">
             <span id="tutor-general-label" className="text-on-surface-variant">
               Allow General Knowledge
@@ -149,16 +151,18 @@ export function TutorChatDrawer({
               aria-labelledby="tutor-general-label"
               onClick={() => setAllowGeneral((prev) => !prev)}
               className={cn(
-                "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors",
+                "relative inline-flex h-5 w-9 shrink-0 items-center rounded-[6px] border transition-colors",
                 allowGeneral
                   ? "border-primary bg-primary-container"
-                  : "border-outline-variant bg-surface-container-highest"
+                  : "border-outline-variant bg-surface-container"
               )}
             >
               <span
                 className={cn(
-                  "inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform",
-                  allowGeneral ? "translate-x-5" : "translate-x-1"
+                  "inline-block h-3.5 w-3.5 rounded-[4px] transition-transform",
+                  allowGeneral
+                    ? "translate-x-4 bg-on-primary"
+                    : "translate-x-0.5 bg-on-surface-variant"
                 )}
               />
             </button>
@@ -174,16 +178,18 @@ export function TutorChatDrawer({
               aria-labelledby="tutor-socratic-label"
               onClick={() => setSocraticMode((prev) => !prev)}
               className={cn(
-                "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors",
+                "relative inline-flex h-5 w-9 shrink-0 items-center rounded-[6px] border transition-colors",
                 socraticMode
-                  ? "border-secondary bg-secondary-container"
-                  : "border-outline-variant bg-surface-container-highest"
+                  ? "border-primary bg-primary-container"
+                  : "border-outline-variant bg-surface-container"
               )}
             >
               <span
                 className={cn(
-                  "inline-block h-4 w-4 rounded-full shadow-sm transition-transform",
-                  socraticMode ? "translate-x-5 bg-secondary" : "translate-x-1 bg-on-surface-variant"
+                  "inline-block h-3.5 w-3.5 rounded-[4px] transition-transform",
+                  socraticMode
+                    ? "translate-x-4 bg-on-primary"
+                    : "translate-x-0.5 bg-on-surface-variant"
                 )}
               />
             </button>
@@ -193,10 +199,10 @@ export function TutorChatDrawer({
 
       <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto p-4">
         {messages.length === 0 && (
-          <div className="space-y-3 pt-4">
-            <p className="text-xs leading-relaxed text-on-surface-variant">
-              Ask questions strictly grounded in your uploaded video & documents. Toggle{" "}
-              <strong className="text-on-surface">Socratic Mode</strong> for guided hints instead of direct answers.
+          <div className="space-y-3 pt-2">
+            <p className="text-sm leading-relaxed text-on-surface-variant">
+              Ask questions grounded strictly in your uploaded video and readings. Enable{" "}
+              <strong className="font-medium text-on-surface">Socratic Mode</strong> for guided hints instead of direct solutions.
             </p>
             <div className="flex flex-col gap-2">
               {STARTER_PROMPTS.map((prompt) => (
@@ -205,7 +211,7 @@ export function TutorChatDrawer({
                   type="button"
                   disabled={!hasReadySources}
                   onClick={() => sendMessage(prompt)}
-                  className="rounded-xl border border-outline-variant bg-surface-container px-3 py-2 text-left text-xs text-on-surface transition hover:bg-surface-container-high disabled:text-disabled"
+                  className="rounded-[6px] border border-outline-variant bg-surface-container px-3 py-2.5 text-left text-xs font-medium text-on-surface transition hover:bg-surface-container-high disabled:text-disabled"
                 >
                   {prompt}
                 </button>
@@ -223,42 +229,42 @@ export function TutorChatDrawer({
             >
               <div
                 className={cn(
-                  "max-w-[92%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed",
+                  "max-w-[92%] rounded-[8px] border px-3.5 py-2.5 text-sm leading-[1.6]",
                   msg.role === "user"
-                    ? "rounded-tr-sm border border-primary/35 bg-primary-container text-on-primary"
+                    ? "border-primary bg-primary-container text-on-primary"
                     : showGapWarning
-                      ? "rounded-tl-sm border border-warning/40 bg-warning-container text-on-surface"
-                      : "rounded-tl-sm border border-outline-variant bg-surface-container text-on-surface"
+                      ? "border-warning border-l-[3px] bg-warning-container text-on-surface"
+                      : "border-outline-variant bg-surface-container text-on-surface"
                 )}
               >
                 {showGapWarning && (
-                  <div className="mb-1.5 flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase text-warning">
-                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                  <div className="mb-1.5 flex items-center gap-1.5 font-mono text-[10px] font-medium uppercase text-warning">
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
                     <span>Not Found in Uploaded Material</span>
                   </div>
                 )}
 
                 {msg.content ? (
-                  <div className="prose prose-xs max-w-none text-inherit dark:prose-invert prose-p:my-1 prose-ul:my-1">
+                  <div className="tutor-markdown max-w-none text-inherit">
                     <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>
                       {msg.content}
                     </ReactMarkdown>
                   </div>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 text-on-surface-variant">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <span className="inline-flex items-center gap-1.5 text-xs text-on-surface-variant">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />
                     Retrieving sources…
                   </span>
                 )}
 
                 {msg.citations && msg.citations.length > 0 && (
-                  <div className="mt-2.5 flex flex-wrap gap-1 border-t border-outline-variant pt-2">
+                  <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-outline-variant pt-2">
                     {msg.citations.slice(0, 4).map((cit) => (
                       <button
                         key={cit.ref}
                         type="button"
                         onClick={() => onCitationClick(cit)}
-                        className="inline-flex min-h-7 items-center rounded border border-secondary/35 bg-secondary-container px-2 py-0.5 font-mono text-[10px] text-secondary transition hover:opacity-80"
+                        className="citation-chip inline-flex items-center px-2 py-0.5 transition"
                       >
                         [{cit.ref}] {cit.locator}
                       </button>
@@ -278,22 +284,26 @@ export function TutorChatDrawer({
         }}
         className="border-t border-outline-variant p-3"
       >
-        <div className="flex items-center gap-2 rounded-xl border border-outline-variant bg-surface-container px-3 py-2 focus-within:border-focus-ring">
+        <div className="flex items-center gap-2 rounded-[6px] border border-outline-variant bg-surface-container px-3 py-1.5 focus-within:border-focus-ring">
           <input
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             disabled={!hasReadySources || streaming}
             placeholder={hasReadySources ? "Ask about your study sources..." : "Add a source first..."}
-            className="flex-1 bg-transparent text-xs text-on-surface placeholder:text-on-surface-variant focus:outline-none disabled:text-disabled"
+            className="flex-1 bg-transparent text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none disabled:text-disabled"
           />
           <button
             type="submit"
             disabled={!input.trim() || !hasReadySources || streaming}
             aria-label="Send message"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-container text-on-primary transition hover:opacity-90 disabled:cursor-not-allowed disabled:bg-surface-container-highest disabled:text-on-surface-variant disabled:opacity-75"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] border border-primary bg-primary-container text-on-primary transition hover:opacity-90 disabled:cursor-not-allowed disabled:border-outline-variant disabled:bg-surface-container-highest disabled:text-on-surface-variant"
           >
-            {streaming ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+            {streaming ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />
+            ) : (
+              <Send className="h-3.5 w-3.5" strokeWidth={1.5} />
+            )}
           </button>
         </div>
       </form>

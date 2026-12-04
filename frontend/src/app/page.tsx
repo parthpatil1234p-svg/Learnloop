@@ -7,24 +7,21 @@ import {
   ArrowRight,
   BookOpen,
   CheckCircle2,
+  FilePlus2,
   FileText,
   FolderOpen,
+  Layers,
   Link2,
   Loader2,
   Moon,
   PlayCircle,
   Settings,
-  Sparkles,
   Sun,
   Upload,
   XCircle,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { useTheme } from "@/components/ThemeProvider";
-import { AnimatedRays } from "@/components/ui/animated-rays";
-import { GlowBorderCard } from "@/components/ui/glow-border-card";
-import { RadialGlowButton } from "@/components/ui/radial-glow-button";
-import { SpotlightNavbar } from "@/components/ui/spotlight-navbar";
 import { AuthAccountButton } from "@/components/workspace/AuthAccountButton";
 import { AuthModal } from "@/components/workspace/AuthModal";
 import { BackendStatusPill } from "@/components/workspace/BackendStatusPill";
@@ -101,37 +98,56 @@ export default function HomePage() {
   return (
     <div className="flex min-h-screen flex-col bg-surface-container-lowest text-on-surface">
       {/* Header */}
-      <header className="sticky top-0 z-40 border-b border-outline-variant bg-surface-container-lowest/85 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <Link href="/" aria-label="Learnloop Home" className="inline-flex items-center">
-            <BrandLogo size="md" />
-          </Link>
+      <header className="sticky top-0 z-40 border-b border-outline-variant bg-surface-container-lowest">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-6">
+            <Link href="/" aria-label="Learnloop Home" className="inline-flex items-center">
+              <BrandLogo size="md" />
+            </Link>
+            <nav aria-label="Primary sections" className="hidden items-center gap-5 md:flex">
+              <a
+                href="#workbench"
+                className="text-sm font-medium text-on-surface-variant transition hover:text-on-surface"
+              >
+                Workbench
+              </a>
+              <a
+                href="#inside-notebook"
+                className="text-sm font-medium text-on-surface-variant transition hover:text-on-surface"
+              >
+                Inside a Notebook
+              </a>
+              <a
+                href="#study-library"
+                className="text-sm font-medium text-on-surface-variant transition hover:text-on-surface"
+              >
+                Study Library
+              </a>
+            </nav>
+          </div>
 
-          <SpotlightNavbar
-            items={[
-              { label: "Studio", href: "#hero-dropzone" },
-              { label: "Capabilities", href: "#bento-showcase" },
-              { label: "Study Library", href: "#study-library" },
-            ]}
-          />
-
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <BackendStatusPill />
             <button
               type="button"
               onClick={toggleTheme}
               aria-label="Toggle color theme"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface"
+              title={theme === "dark" ? "Switch to light notebook mode" : "Switch to warm charcoal mode"}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] border border-transparent text-on-surface-variant transition hover:border-outline-variant hover:bg-surface-container-high hover:text-on-surface"
             >
-              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              {theme === "dark" ? (
+                <Sun className="h-4 w-4" strokeWidth={1.5} />
+              ) : (
+                <Moon className="h-4 w-4" strokeWidth={1.5} />
+              )}
             </button>
             <button
               type="button"
               onClick={() => setSettingsOpen(true)}
               aria-label="AI Provider Settings"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] border border-transparent text-on-surface-variant transition hover:border-outline-variant hover:bg-surface-container-high hover:text-on-surface"
             >
-              <Settings className="h-4 w-4" />
+              <Settings className="h-4 w-4" strokeWidth={1.5} />
             </button>
             <AuthAccountButton
               guestLabel="Sign In"
@@ -142,311 +158,362 @@ export default function HomePage() {
         </div>
       </header>
 
-      <main className="studio-grid-bg flex-1">
-        <AnimatedRays>
-          {/* Hero & Instant Multi-Modal Dropzone */}
-          <section
-            id="hero-dropzone"
-            className="mx-auto max-w-5xl px-4 pb-16 pt-12 text-center sm:px-6 lg:px-8 lg:pt-16"
-          >
-            <div className="mb-6 inline-flex max-w-full items-center gap-2 rounded-full border border-outline-variant bg-surface-container-low/90 px-3.5 py-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-tertiary" />
-              <span className="font-mono text-[10px] uppercase tracking-wider text-on-surface-variant sm:text-[11px]">
-                Obsidian Academic Studio · Zero Login Barrier
+      <main className="flex-1">
+        {/* Left-Aligned Dense Study Workbench */}
+        <section
+          id="workbench"
+          className="border-b border-outline-variant bg-surface-container-lowest"
+        >
+          <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 py-8 sm:px-6 lg:grid-cols-12 lg:items-start lg:gap-10 lg:px-8 lg:py-10">
+            <div className="text-left lg:col-span-5">
+              <p className="font-mono text-xs uppercase tracking-[0.08em] text-on-surface-variant">
+                Study Platform · Source-Grounded Notebook
+              </p>
+              <h1 className="mt-2.5 font-serif text-[2rem] font-semibold leading-[1.14] tracking-[-0.02em] text-on-surface sm:text-[2.5rem]">
+                Structured notes, index cards, and quizzes from your own readings.
+              </h1>
+              <p className="mt-3 text-base leading-[1.65] text-on-surface-variant">
+                Paste a YouTube lecture or upload a PDF, PowerPoint deck, or DOCX. Learnloop builds
+                citation-linked outline notes, active recall index cards, MCQ diagnostics, and a tutor
+                strictly grounded in your material.
+              </p>
+
+              <div className="mt-5 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => router.push(`/study/${DEMO_STUDY_SET_ID}`)}
+                  className="inline-flex min-h-10 items-center gap-2 rounded-[6px] border border-primary bg-primary-container px-4 py-2 text-sm font-medium text-on-primary transition hover:opacity-90"
+                >
+                  <BookOpen className="h-4 w-4" strokeWidth={1.5} />
+                  <span>Open Sample Notebook</span>
+                  <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
+                </button>
+                <span className="font-mono text-xs text-on-surface-variant">
+                  YouTube · PDF · PPTX · DOCX · No login required
+                </span>
+              </div>
+            </div>
+
+            {/* Study Source Intake Box */}
+            <div className="lg:col-span-7">
+              <div className="rounded-[8px] border border-outline-variant bg-surface-container p-4 sm:p-5">
+                <div className="mb-3 grid grid-cols-3 gap-1.5 border-b border-outline-variant pb-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setInputMode("youtube");
+                      setError("");
+                    }}
+                    className={cn(
+                      "flex min-h-10 items-center justify-center gap-2 rounded-[6px] border px-2 py-2 text-xs font-medium transition sm:text-sm",
+                      inputMode === "youtube"
+                        ? "border-primary bg-primary-container text-on-primary"
+                        : "border-outline-variant bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
+                    )}
+                  >
+                    <PlayCircle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+                    <span>YouTube URL</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setInputMode("upload");
+                      setError("");
+                    }}
+                    className={cn(
+                      "flex min-h-10 items-center justify-center gap-2 rounded-[6px] border px-2 py-2 text-xs font-medium transition sm:text-sm",
+                      inputMode === "upload"
+                        ? "border-primary bg-primary-container text-on-primary"
+                        : "border-outline-variant bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
+                    )}
+                  >
+                    <Upload className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+                    <span>Upload File</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setInputMode("paste");
+                      setError("");
+                    }}
+                    className={cn(
+                      "flex min-h-10 items-center justify-center gap-2 rounded-[6px] border px-2 py-2 text-xs font-medium transition sm:text-sm",
+                      inputMode === "paste"
+                        ? "border-primary bg-primary-container text-on-primary"
+                        : "border-outline-variant bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
+                    )}
+                  >
+                    <FileText className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+                    <span>Paste Notes</span>
+                  </button>
+                </div>
+
+                <div className="rounded-[6px] border border-outline-variant bg-surface-container-lowest p-4">
+                  {inputMode === "youtube" && (
+                    <div className="flex flex-col gap-3 sm:flex-row">
+                      <div className="relative flex-1">
+                        <Link2
+                          className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-on-surface-variant"
+                          strokeWidth={1.5}
+                        />
+                        <input
+                          type="url"
+                          aria-label="YouTube lecture URL"
+                          value={youtubeUrl}
+                          onChange={(e) => setYoutubeUrl(e.target.value)}
+                          placeholder="https://www.youtube.com/watch?v=..."
+                          className="min-h-11 w-full rounded-[6px] border border-outline-variant bg-surface-container py-2.5 pl-9 pr-3 font-mono text-xs text-on-surface placeholder:text-on-surface-variant"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={handleLaunchStudySet}
+                        className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[6px] border border-primary bg-primary-container px-4 py-2.5 text-sm font-medium text-on-primary transition hover:opacity-90 disabled:cursor-not-allowed disabled:border-outline-variant disabled:bg-surface-container-highest disabled:text-on-surface-variant"
+                      >
+                        {busy ? (
+                          <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
+                        ) : (
+                          <FilePlus2 className="h-4 w-4" strokeWidth={1.5} />
+                        )}
+                        <span>{busy ? "Creating Notebook…" : "Build Study Set"}</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {inputMode === "upload" && (
+                    <div className="space-y-3">
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept=".pdf,.pptx,.docx,.txt,.md,.srt,.vtt"
+                        className="hidden"
+                        onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="flex w-full items-center justify-between gap-3 rounded-[6px] border border-dashed border-outline-variant bg-surface-container px-4 py-4 text-left transition hover:bg-surface-container-high"
+                      >
+                        <div className="flex items-center gap-3">
+                          <Upload className="h-5 w-5 shrink-0 text-secondary" strokeWidth={1.5} />
+                          <div>
+                            <p className="text-sm font-medium text-on-surface">
+                              {selectedFile
+                                ? `Selected: ${selectedFile.name}`
+                                : "Choose PDF, PPTX, DOCX, TXT, or SRT/VTT"}
+                            </p>
+                            <p className="mt-0.5 font-mono text-xs text-on-surface-variant">
+                              Max 15 MB · Page-by-page OCR enabled for scanned PDFs
+                            </p>
+                          </div>
+                        </div>
+                        <span className="shrink-0 rounded-[6px] border border-outline-variant bg-surface-container-low px-2.5 py-1 font-mono text-xs text-on-surface-variant">
+                          Browse
+                        </span>
+                      </button>
+                      {selectedFile && (
+                        <div className="flex justify-end">
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={handleLaunchStudySet}
+                            className="inline-flex min-h-10 items-center gap-2 rounded-[6px] border border-primary bg-primary-container px-4 py-2 text-sm font-medium text-on-primary transition hover:opacity-90 disabled:cursor-not-allowed disabled:border-outline-variant disabled:bg-surface-container-highest disabled:text-on-surface-variant"
+                          >
+                            {busy && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />}
+                            <span>{busy ? "Parsing & Indexing…" : "Build Study Set"}</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {inputMode === "paste" && (
+                    <div className="space-y-3 text-left">
+                      <input
+                        type="text"
+                        aria-label="Study set topic title"
+                        value={pasteTitle}
+                        onChange={(e) => setPasteTitle(e.target.value)}
+                        placeholder="Topic title (optional)..."
+                        className="min-h-10 w-full rounded-[6px] border border-outline-variant bg-surface-container px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant"
+                      />
+                      <textarea
+                        rows={4}
+                        aria-label="Study material text"
+                        value={pasteText}
+                        onChange={(e) => setPasteText(e.target.value)}
+                        placeholder="Paste lecture transcripts, chapter excerpts, or raw class notes..."
+                        className="w-full rounded-[6px] border border-outline-variant bg-surface-container p-3 text-sm leading-relaxed text-on-surface placeholder:text-on-surface-variant"
+                      />
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={handleLaunchStudySet}
+                          className="inline-flex min-h-10 items-center gap-2 rounded-[6px] border border-primary bg-primary-container px-4 py-2 text-sm font-medium text-on-primary transition hover:opacity-90 disabled:cursor-not-allowed disabled:border-outline-variant disabled:bg-surface-container-highest disabled:text-on-surface-variant"
+                        >
+                          {busy && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />}
+                          <span>{busy ? "Indexing Notes…" : "Build Study Set"}</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {error && (
+                    <p className="mt-3 flex items-center gap-2 rounded-[6px] border border-error/40 bg-error-container p-2.5 text-xs text-error">
+                      <XCircle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+                      <span>{error}</span>
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Inside a Study Notebook — 3 Specimen Cards */}
+        <section
+          id="inside-notebook"
+          className="border-b border-outline-variant bg-surface-container-low/60 py-8"
+        >
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="font-serif text-2xl font-semibold tracking-[-0.015em] text-on-surface">
+                Inside a Study Notebook
+              </h2>
+              <span className="font-mono text-xs text-on-surface-variant">
+                Left Sources · Center Notes / Flashcards / Quiz · Right Grounded Tutor
               </span>
             </div>
 
-            <h1 className="mx-auto max-w-3xl text-4xl font-bold tracking-tight text-on-surface sm:text-5xl lg:text-6xl">
-              Turn lectures, slides, and docs into active mastery
-            </h1>
-            <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-on-surface-variant sm:text-lg">
-              Drop any YouTube lecture, PDF, PowerPoint deck, or study notes. Learnloop synthesizes citation-grounded notes, 3D active recall flashcards, diagnostic quizzes, and a strict RAG tutor.
-            </p>
-
-            {/* Dropzone Card */}
-            <div className="mx-auto mt-10 max-w-3xl rounded-2xl border border-outline-variant bg-surface-container-low p-2.5 shadow-2xl">
-              <div className="mb-2 grid grid-cols-3 gap-1 rounded-xl bg-surface-container-lowest p-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setInputMode("youtube");
-                    setError("");
-                  }}
-                  className={cn(
-                    "flex min-h-10 items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold transition sm:text-sm",
-                    inputMode === "youtube"
-                      ? "bg-surface-container-highest text-on-surface shadow-sm"
-                      : "text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
-                  )}
-                >
-                  <PlayCircle className="h-4 w-4 text-secondary" />
-                  <span>YouTube URL</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setInputMode("upload");
-                    setError("");
-                  }}
-                  className={cn(
-                    "flex min-h-10 items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold transition sm:text-sm",
-                    inputMode === "upload"
-                      ? "bg-surface-container-highest text-on-surface shadow-sm"
-                      : "text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
-                  )}
-                >
-                  <Upload className="h-4 w-4 text-primary" />
-                  <span>Upload File</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setInputMode("paste");
-                    setError("");
-                  }}
-                  className={cn(
-                    "flex min-h-10 items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold transition sm:text-sm",
-                    inputMode === "paste"
-                      ? "bg-surface-container-highest text-on-surface shadow-sm"
-                      : "text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
-                  )}
-                >
-                  <FileText className="h-4 w-4 text-tertiary" />
-                  <span>Paste Notes</span>
-                </button>
-              </div>
-
-              <div className="rounded-xl border border-dashed border-outline-variant bg-surface-container-lowest/70 p-5">
-                {inputMode === "youtube" && (
-                  <div className="flex flex-col gap-3 sm:flex-row">
-                    <div className="relative flex-1">
-                      <Link2 className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-on-surface-variant" />
-                      <input
-                        type="url"
-                        value={youtubeUrl}
-                        onChange={(e) => setYoutubeUrl(e.target.value)}
-                        placeholder="https://www.youtube.com/watch?v=..."
-                        className="w-full rounded-xl border border-outline-variant bg-surface-container py-3 pl-10 pr-4 font-mono text-xs text-on-surface placeholder:text-on-surface-variant"
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={handleLaunchStudySet}
-                      className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-primary-container px-5 py-3 text-sm font-semibold text-on-primary transition hover:opacity-90 disabled:opacity-60"
-                    >
-                      {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-                      <span>{busy ? "Building Study Set…" : "Generate Study Set"}</span>
-                    </button>
-                  </div>
-                )}
-
-                {inputMode === "upload" && (
-                  <div className="space-y-3">
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept=".pdf,.pptx,.docx,.txt,.md,.srt,.vtt"
-                      className="hidden"
-                      onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="flex w-full flex-col items-center justify-center rounded-xl py-4 text-center transition hover:bg-surface-container-high/40"
-                    >
-                      <Upload className="mb-2 h-6 w-6 text-primary" />
-                      <span className="text-sm font-semibold text-on-surface">
-                        {selectedFile
-                          ? `Selected: ${selectedFile.name}`
-                          : "Choose PDF, PPTX, DOCX, TXT, or SRT/VTT"}
-                      </span>
-                      <span className="mt-1 font-mono text-xs text-on-surface-variant">
-                        Max 15 MB · Scanned PDFs auto-routed through Gemini OCR
-                      </span>
-                    </button>
-                    {selectedFile && (
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={handleLaunchStudySet}
-                        className="inline-flex items-center gap-2 rounded-xl bg-primary-container px-5 py-2.5 text-sm font-semibold text-on-primary transition hover:opacity-90 disabled:opacity-60"
-                      >
-                        {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-                        <span>{busy ? "Parsing & Indexing…" : "Generate Study Set"}</span>
-                      </button>
-                    )}
-                  </div>
-                )}
-
-                {inputMode === "paste" && (
-                  <div className="space-y-3 text-left">
-                    <input
-                      type="text"
-                      value={pasteTitle}
-                      onChange={(e) => setPasteTitle(e.target.value)}
-                      placeholder="Topic title (optional)..."
-                      className="w-full rounded-xl border border-outline-variant bg-surface-container px-3.5 py-2 text-xs text-on-surface placeholder:text-on-surface-variant"
-                    />
-                    <textarea
-                      rows={3}
-                      value={pasteText}
-                      onChange={(e) => setPasteText(e.target.value)}
-                      placeholder="Paste lecture transcripts, chapter text, or raw notes..."
-                      className="w-full rounded-xl border border-outline-variant bg-surface-container p-3 text-xs text-on-surface placeholder:text-on-surface-variant"
-                    />
-                    <div className="flex justify-end">
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={handleLaunchStudySet}
-                        className="inline-flex items-center gap-2 rounded-xl bg-primary-container px-5 py-2.5 text-sm font-semibold text-on-primary transition hover:opacity-90 disabled:opacity-60"
-                      >
-                        {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-                        <span>{busy ? "Indexing…" : "Generate Study Set"}</span>
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {error && (
-                  <p className="mt-3 flex items-center justify-center gap-2 rounded-lg border border-error/30 bg-error-container p-2.5 text-xs text-error">
-                    <XCircle className="h-4 w-4 shrink-0" />
-                    <span>{error}</span>
-                  </p>
-                )}
-              </div>
-            </div>
-
-            {/* Instant Demo CTA */}
-            <div className="mt-7 flex justify-center">
-              <RadialGlowButton onClick={() => router.push(`/study/${DEMO_STUDY_SET_ID}`)}>
-                <span className="h-2 w-2 animate-pulse rounded-full bg-secondary" />
-                <span>Open Demo Study Set: Transformer Architecture</span>
-                <ArrowRight className="h-4 w-4" />
-              </RadialGlowButton>
-            </div>
-          </section>
-        </AnimatedRays>
-
-        {/* 3-Column Bento Showcase */}
-        <section id="bento-showcase" className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-            <GlowBorderCard className="group p-6">
-              <div className="flex h-full flex-col justify-between">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+              {/* Specimen 1: Notes */}
+              <div className="flex flex-col justify-between rounded-[8px] border border-outline-variant bg-surface-container p-5">
                 <div>
-                  <div className="mb-4 flex items-center justify-between">
-                    <h2 className="flex items-center gap-2 text-base font-bold text-on-surface">
-                      <BookOpen className="h-4 w-4 text-secondary" />
-                      <span>Structured Notes with Citations</span>
-                    </h2>
-                    <span className="inline-flex items-center gap-1 rounded border border-tertiary/30 bg-tertiary-container px-2 py-0.5 font-mono text-[10px] text-tertiary">
-                      <CheckCircle2 className="h-3 w-3" />
-                      GROUNDED
+                  <div className="mb-3 flex items-center justify-between border-b border-outline-variant pb-2.5">
+                    <h3 className="flex items-center gap-2 font-serif text-lg font-semibold text-on-surface">
+                      <BookOpen className="h-4 w-4 text-secondary" strokeWidth={1.5} />
+                      <span>Highlighted Notes</span>
+                    </h3>
+                    <span className="rounded-[4px] border border-tertiary/35 bg-tertiary-container px-2 py-0.5 font-mono text-[11px] font-medium text-tertiary">
+                      Citation Linked
                     </span>
                   </div>
-                  <div className="space-y-3 rounded-xl border border-outline-variant bg-surface-container p-4">
-                    <p className="font-mono text-[11px] uppercase tracking-wider text-primary">
+                  <div className="rounded-[6px] border border-outline-variant bg-surface-container-lowest p-4">
+                    <p className="font-serif text-base font-semibold text-on-surface">
                       01 · Scaled Dot-Product Attention
                     </p>
-                    <p className="text-xs leading-relaxed text-on-surface-variant">
-                      Queries and Keys are divided by <code className="font-mono text-secondary">√d_k</code> to stop large logits from saturating softmax gradients{" "}
-                      <span className="rounded bg-secondary-container px-1 font-mono text-[10px] text-secondary">
-                        [04:10]
+                    <p className="mt-2 text-sm leading-[1.65] text-on-surface">
+                      Dividing{" "}
+                      <code className="rounded-[4px] border border-outline-variant bg-surface-container-low px-1 py-0.5 font-mono text-xs">
+                        QK^T
+                      </code>{" "}
+                      by{" "}
+                      <code className="rounded-[4px] border border-outline-variant bg-surface-container-low px-1 py-0.5 font-mono text-xs">
+                        sqrt(d_k)
+                      </code>{" "}
+                      prevents <mark className="marker-highlight">softmax saturation</mark> during training{" "}
+                      <span className="citation-chip inline-flex items-center px-1.5 py-0.5">
+                        [1]
                       </span>
                       .
                     </p>
                   </div>
                 </div>
-                <p className="mt-4 font-mono text-[11px] text-on-surface-variant">
-                  4 Modes · Executive Summary, Outline, Concepts, ELI5
+                <p className="mt-4 font-mono text-xs text-on-surface-variant">
+                  4 Study Formats · Max ~70ch reading measure
                 </p>
               </div>
-            </GlowBorderCard>
 
-            <GlowBorderCard className="group p-6">
-              <div className="flex h-full flex-col justify-between">
+              {/* Specimen 2: Index Card Flashcards */}
+              <div className="flex flex-col justify-between rounded-[8px] border border-outline-variant bg-surface-container p-5">
                 <div>
-                  <div className="mb-4 flex items-center justify-between">
-                    <h2 className="text-base font-bold text-on-surface">
-                      3D Active Recall Flashcards
-                    </h2>
-                    <span className="inline-flex items-center gap-1 font-mono text-[11px] text-tertiary">
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      78% Mastery
+                  <div className="mb-3 flex items-center justify-between border-b border-outline-variant pb-2.5">
+                    <h3 className="flex items-center gap-2 font-serif text-lg font-semibold text-on-surface">
+                      <Layers className="h-4 w-4 text-primary" strokeWidth={1.5} />
+                      <span>Index Flashcards</span>
+                    </h3>
+                    <span className="inline-flex items-center gap-1 font-mono text-xs text-tertiary">
+                      <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      78% Mastered
                     </span>
-                  </div>
-                  <div className="mb-4 h-1.5 w-full overflow-hidden rounded-full bg-surface-container-highest">
-                    <div className="h-full w-[78%] rounded-full bg-tertiary" />
                   </div>
                   <button
                     type="button"
                     onClick={() => setDemoFlipped((f) => !f)}
-                    className="w-full rounded-xl border border-outline-variant bg-surface-container p-4 text-left transition hover:bg-surface-container-high"
+                    className="w-full rounded-[6px] border border-outline-variant border-t-[3px] border-t-highlight bg-surface-container-lowest p-4 text-left transition hover:bg-surface-container-high"
                   >
-                    <div className="mb-1.5 flex items-center justify-between font-mono text-[10px] text-secondary">
-                      <span>{demoFlipped ? "ANSWER" : "CARD 02 / 08"}</span>
-                      <span>Click to flip</span>
+                    <div className="mb-2 flex items-center justify-between border-b border-outline-variant pb-2 font-mono text-[11px] text-on-surface-variant">
+                      <span>{demoFlipped ? "ANSWER · SIDE B" : "CARD 02 / 08 · SIDE A"}</span>
+                      <span className="text-secondary">Click to flip</span>
                     </div>
-                    <p className="text-xs font-medium leading-relaxed text-on-surface">
+                    <p className="font-serif text-base leading-[1.45] text-on-surface">
                       {demoFlipped
-                        ? "To keep dot-product variance near 1 so softmax gradients remain healthy during backpropagation."
-                        : "Why do Transformers divide QKᵀ by √d_k before Softmax?"}
+                        ? "To keep dot-product variance near 1 so softmax gradients stay healthy during backpropagation."
+                        : "Why do Transformers divide QKᵀ by sqrt(d_k) before Softmax?"}
                     </p>
                   </button>
                 </div>
-                <div className="mt-4 grid grid-cols-4 gap-1.5 font-mono text-[10px]">
-                  <span className="rounded border border-error/35 bg-error-container py-1 text-center text-error">
+                <div className="mt-4 grid grid-cols-4 gap-1.5 font-mono text-[11px]">
+                  <span className="rounded-[6px] border border-error/35 bg-error-container py-1 text-center text-error">
                     Again
                   </span>
-                  <span className="rounded border border-warning/35 bg-warning-container py-1 text-center text-warning">
+                  <span className="rounded-[6px] border border-warning/35 bg-warning-container py-1 text-center text-warning">
                     Hard
                   </span>
-                  <span className="rounded border border-secondary/35 bg-secondary-container py-1 text-center text-secondary">
+                  <span className="rounded-[6px] border border-secondary/35 bg-secondary-container py-1 text-center text-secondary">
                     Good
                   </span>
-                  <span className="rounded border border-tertiary/35 bg-tertiary-container py-1 text-center text-tertiary">
+                  <span className="rounded-[6px] border border-tertiary/35 bg-tertiary-container py-1 text-center text-tertiary">
                     Easy
                   </span>
                 </div>
               </div>
-            </GlowBorderCard>
 
-            <GlowBorderCard className="group p-6">
-              <div className="flex h-full flex-col justify-between">
+              {/* Specimen 3: Plain MCQ Rows & Grounded Tutor */}
+              <div className="flex flex-col justify-between rounded-[8px] border border-outline-variant bg-surface-container p-5">
                 <div>
-                  <h2 className="mb-4 text-base font-bold text-on-surface">
-                    Diagnostic MCQs & AI Tutor
-                  </h2>
-                  <div className="space-y-2 rounded-xl border border-outline-variant bg-surface-container p-3.5">
-                    <p className="text-xs font-medium text-on-surface">
-                      Which mechanism injects token ordering?
+                  <div className="mb-3 flex items-center justify-between border-b border-outline-variant pb-2.5">
+                    <h3 className="font-serif text-lg font-semibold text-on-surface">
+                      MCQs & Source Tutor
+                    </h3>
+                    <span className="citation-chip px-1.5 py-0.5">[04:10]</span>
+                  </div>
+                  <div className="space-y-2 rounded-[6px] border border-outline-variant bg-surface-container-lowest p-3.5">
+                    <p className="text-sm font-medium text-on-surface">
+                      Which mechanism injects token order into self-attention?
                     </p>
-                    <div className="flex items-center justify-between rounded-lg border border-tertiary/45 bg-tertiary-container px-3 py-1.5 text-xs font-medium text-tertiary">
+                    <div className="flex items-center justify-between rounded-[6px] border border-tertiary bg-tertiary-container px-3 py-2 text-xs font-medium text-tertiary">
                       <span>B. Positional Encoding</span>
-                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      <span className="inline-flex items-center gap-1 font-mono text-[11px]">
+                        <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        Correct
+                      </span>
                     </div>
-                    <p className="text-[11px] text-on-surface-variant">
-                      Per-option rationales explain why every distractor is wrong.
+                    <p className="text-xs leading-relaxed text-on-surface-variant">
+                      Every distractor receives an explicit explanation and textbook reference.
                     </p>
                   </div>
                 </div>
-                <p className="mt-4 font-mono text-[11px] text-on-surface-variant">
-                  Hybrid pgvector RAG · Strict Grounding & Socratic Mode
+                <p className="mt-4 font-mono text-xs text-on-surface-variant">
+                  Strict Grounding Default · Optional Socratic Mode
                 </p>
               </div>
-            </GlowBorderCard>
+            </div>
           </div>
         </section>
 
         {/* Study Library */}
-        <section id="study-library" className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
-          <div className="mb-5 flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-lg font-bold text-on-surface">
-              <FolderOpen className="h-5 w-5 text-primary" />
+        <section id="study-library" className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="flex items-center gap-2 font-serif text-2xl font-semibold tracking-[-0.015em] text-on-surface">
+              <FolderOpen className="h-5 w-5 text-primary" strokeWidth={1.5} />
               <span>Your Study Notebooks</span>
             </h2>
-            <span className="font-mono text-xs text-on-surface-variant">{studySets.length} available</span>
+            <span className="font-mono text-xs text-on-surface-variant">
+              {studySets.length} available
+            </span>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -454,29 +521,32 @@ export default function HomePage() {
               <Link
                 key={set.id}
                 href={`/study/${set.id}`}
-                className="group flex flex-col justify-between rounded-2xl border border-outline-variant bg-surface-container p-5 transition hover:bg-surface-container-high"
+                className="group flex flex-col justify-between rounded-[8px] border border-outline-variant bg-surface-container p-5 transition hover:bg-surface-container-high"
               >
                 <div>
-                  <div className="mb-2 flex items-center justify-between">
-                    <span className="rounded-full border border-primary/30 bg-primary-container/15 px-2.5 py-0.5 font-mono text-[10px] uppercase text-primary">
-                      {set.is_demo ? "Featured Demo" : "Workspace"}
+                  <div className="mb-2.5 flex items-center justify-between gap-2">
+                    <span className="rounded-[4px] border border-secondary/35 bg-secondary-container px-2 py-0.5 font-mono text-[11px] uppercase text-secondary">
+                      {set.is_demo ? "Sample Notebook" : "Notebook"}
                     </span>
                     <span className="font-mono text-xs text-on-surface-variant">
                       {set.source_count} sources
                     </span>
                   </div>
-                  <h3 className="text-sm font-bold text-on-surface group-hover:text-primary">
+                  <h3 className="font-serif text-lg font-semibold leading-snug text-on-surface">
                     {set.title}
                   </h3>
                   {set.description && (
-                    <p className="mt-1.5 line-clamp-2 text-xs text-on-surface-variant">
+                    <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-on-surface-variant">
                       {set.description}
                     </p>
                   )}
                 </div>
-                <div className="mt-4 flex items-center gap-1 text-xs font-semibold text-secondary">
-                  <span>Open Workspace</span>
-                  <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
+                <div className="mt-4 flex items-center gap-1.5 font-mono text-xs font-medium text-secondary">
+                  <span>Open Notebook</span>
+                  <ArrowRight
+                    className="h-3.5 w-3.5 transition group-hover:translate-x-0.5"
+                    strokeWidth={1.5}
+                  />
                 </div>
               </Link>
             ))}
@@ -484,15 +554,15 @@ export default function HomePage() {
         </section>
       </main>
 
-      <footer className="border-t border-outline-variant bg-surface-container-low py-6">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 text-xs text-on-surface-variant sm:flex-row sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-center justify-center gap-3">
+      <footer className="border-t border-outline-variant bg-surface-container-low py-5">
+        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-3 px-4 text-xs text-on-surface-variant sm:flex-row sm:items-center sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-center gap-3">
             <BrandLogo size="sm" />
             <span className="border-l border-outline-variant pl-3">
-              Obsidian Academic Studio · Hack2skill × PromptWars
+              Editorial Study Notebook · Hack2skill × PromptWars
             </span>
           </div>
-          <span className="font-mono">Next.js + Stitch + Vengeance UI + FastAPI + Supabase pgvector</span>
+          <span className="font-mono">Notes · Index Flashcards · Diagnostic MCQs · Grounded Tutor</span>
         </div>
       </footer>
 

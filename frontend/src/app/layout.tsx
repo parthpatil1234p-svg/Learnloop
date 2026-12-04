@@ -1,41 +1,50 @@
 import type { Metadata } from "next";
-import { Geist, JetBrains_Mono } from "next/font/google";
+import { IBM_Plex_Mono, IBM_Plex_Sans, Newsreader } from "next/font/google";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { clientEnv } from "@/lib/env";
 import "./globals.css";
 
-const geist = Geist({
+const newsreader = Newsreader({
   subsets: ["latin"],
-  variable: "--font-geist",
+  weight: ["400", "500", "600", "700"],
+  style: ["normal", "italic"],
+  variable: "--font-newsreader",
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const ibmPlexSans = IBM_Plex_Sans({
   subsets: ["latin"],
-  variable: "--font-jetbrains-mono",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-ibm-plex-sans",
+});
+
+const ibmPlexMono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-ibm-plex-mono",
 });
 
 export const metadata: Metadata = {
   metadataBase: new URL(clientEnv.NEXT_PUBLIC_SITE_URL),
   title: {
-    default: "Learnloop — AI Notes, Flashcards & Quizzes from YouTube, PDFs & Slides",
+    default: "Learnloop — Structured Study Notes, Flashcards & Grounded Tutor",
     template: "%s | Learnloop",
   },
   description:
-    "Transform YouTube lectures, PDFs, PowerPoint decks, DOCX files, and study notes into citation-grounded notes, 3D active recall flashcards, MCQ quizzes, and a strict-grounded AI tutor.",
+    "Paste a YouTube lecture or upload a PDF, PowerPoint deck, or DOCX to study with citation-linked outline notes, index flashcards, diagnostic quizzes, and a strict source-grounded tutor.",
   keywords: [
-    "AI study assistant",
+    "study notebook",
     "YouTube to notes",
-    "AI flashcards",
+    "active recall flashcards",
     "MCQ quiz generator",
     "PDF study guide",
-    "RAG study tutor",
+    "citation grounded tutor",
     "Learnloop",
   ],
   openGraph: {
     type: "website",
-    title: "Learnloop — Obsidian Academic Studio",
+    title: "Learnloop — Editorial Study Notebook",
     description:
-      "Turn lectures, slides, and docs into structured notes, 3D active recall flashcards, diagnostic quizzes, and citation-backed AI tutoring.",
+      "Turn lectures, slides, and readings into citation-linked notes, index flashcards, diagnostic quizzes, and grounded Q&A.",
     siteName: "Learnloop",
     images: [
       {
@@ -48,9 +57,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Learnloop — AI Smart Study Assistant",
+    title: "Learnloop — Study Notebook",
     description:
-      "Turn YouTube videos, PDFs, PPTX slides, and DOCX into active mastery.",
+      "Turn YouTube videos, PDFs, PPTX slides, and DOCX into citation-backed study notes and recall drills.",
     images: ["/brand/learnloop-icon-1024.png"],
   },
   icons: {
@@ -72,9 +81,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <body
-        className={`${geist.variable} ${jetbrainsMono.variable} min-h-screen antialiased selection:bg-indigo-500/30`}
+        className={`${newsreader.variable} ${ibmPlexSans.variable} ${ibmPlexMono.variable} min-h-screen antialiased selection:bg-highlight selection:text-highlight-ink`}
       >
         <ThemeProvider>{children}</ThemeProvider>
       </body>

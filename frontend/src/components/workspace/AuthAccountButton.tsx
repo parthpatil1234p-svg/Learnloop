@@ -74,11 +74,15 @@ export function AuthAccountButton({
         <span
           title={userEmail}
           className={cn(
-            "inline-flex items-center gap-1.5 rounded-lg border border-tertiary/30 bg-tertiary-container font-mono text-tertiary",
+            "inline-flex items-center gap-1.5 rounded-[6px] border border-tertiary/35 bg-tertiary-container font-mono text-tertiary",
             compact ? "hidden px-2.5 py-1 text-[11px] sm:inline-flex" : "hidden px-2.5 py-1.5 text-xs sm:inline-flex"
           )}
         >
-          {compact ? <Cloud className="h-3.5 w-3.5" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
+          {compact ? (
+            <Cloud className="h-3.5 w-3.5" strokeWidth={1.5} />
+          ) : (
+            <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+          )}
           <span className="max-w-[120px] truncate">{displayName}</span>
         </span>
         <button
@@ -88,14 +92,14 @@ export function AuthAccountButton({
           aria-label="Sign out"
           title={`Sign out (${userEmail})`}
           className={cn(
-            "inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container font-semibold text-on-surface transition hover:border-error/40 hover:bg-error-container hover:text-error disabled:cursor-not-allowed disabled:opacity-50",
+            "inline-flex min-h-9 items-center gap-1.5 rounded-[6px] border border-outline-variant bg-surface-container font-medium text-on-surface transition hover:border-error/40 hover:bg-error-container hover:text-error disabled:cursor-not-allowed disabled:opacity-50",
             compact ? "px-2.5 py-1 text-[11px]" : "px-3 py-1.5 text-xs"
           )}
         >
           {signingOut ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />
           ) : (
-            <LogOut className="h-3.5 w-3.5" />
+            <LogOut className="h-3.5 w-3.5" strokeWidth={1.5} />
           )}
           <span className={compact ? "hidden sm:inline" : ""}>
             {signingOut ? "Signing out…" : "Sign Out"}
@@ -111,13 +115,13 @@ export function AuthAccountButton({
       onClick={onSignInClick}
       aria-label={guestLabel}
       className={cn(
-        "inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container transition hover:bg-surface-container-high",
+        "inline-flex min-h-9 items-center gap-1.5 rounded-[6px] border border-outline-variant bg-surface-container transition hover:bg-surface-container-high",
         compact
           ? "px-2.5 py-1 font-mono text-[11px] text-on-surface-variant hover:text-on-surface"
-          : "px-3.5 py-1.5 text-xs font-semibold text-on-surface"
+          : "px-3 py-1.5 text-xs font-medium text-on-surface"
       )}
     >
-      {compact && <Cloud className="h-3.5 w-3.5 text-secondary" />}
+      {compact && <Cloud className="h-3.5 w-3.5 text-secondary" strokeWidth={1.5} />}
       <span className={compact ? "hidden sm:inline" : ""}>{guestLabel}</span>
     </button>
   );

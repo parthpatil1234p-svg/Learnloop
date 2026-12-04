@@ -1,46 +1,35 @@
-# Learnloop — Design System Specification (`Obsidian Academic Studio`)
+# Learnloop — Editorial Notebook Design System
 
-Derived from Google Stitch project `Learnloop — Obsidian Academic Studio` (`projects/16605099087121416632`, Design System `assets/3744779845275312911`), refined with canonical dark/light semantic contrast tokens and 5-state Active Recall ratings.
+Calm, textbook-inspired editorial workspace built around warm archival paper in light mode (`#FCFBF7`) and warm drafting charcoal in dark mode (`#141413`), using strict 1px surface separations, crisp `6-8px` corners, flat solid fills, zero shadows, and thin `1.5px` stroke icons.
 
 ## 1. Semantic Color Token Matrix
 
-| Semantic Role | Dark Mode (Default) | Light Mode (Toggle) | Usage |
+| Semantic Role | Light Mode (Default) | Dark Mode (Warm Charcoal) | Usage |
 | :--- | :--- | :--- | :--- |
-| `surface-container-lowest` (Canvas) | `#0A0E17` | `#F8FAFC` | Main workspace background |
-| `surface-container-low` (Sidebar/Rail) | `#121826` | `#FFFFFF` | Sources Rail, AI Tutor Drawer, Input Card |
-| `surface-container` (Card) | `#1A2133` | `#FFFFFF` + 1px `outline-variant` | Note formulas, Flashcard face, Chat bubbles |
-| `surface-container-high` (Hover) | `#232B3F` | `#F1F5F9` | Hovered rows, tabs, secondary buttons |
-| `surface-container-highest` (Active) | `#2D3750` | `#E2E8F0` | Active tab background, pressed buttons |
-| `primary-container` (Fill) | `#4F46E5` | `#4F46E5` | Primary AI buttons, active tab fill (`on-primary` text) |
-| `primary` (Text/Accent) | `#C0C1FF` | `#4F46E5` | Active tab underline, links, accent text |
-| `on-primary` | `#FFFFFF` | `#FFFFFF` | Text/icons on `primary-container` |
-| `secondary` | `#4CD7F6` | `#0E7490` | Inline citations `[1]`, YouTube badges |
-| `secondary-container` (Tint) | `#06B6D4` at 15% | `#0891B2` at 12% | Citation chip / badge background |
-| `tertiary` (Mastery / Grounded) | `#4EDEA3` | `#047857` | Ready pills, mastery meter, correct MCQs (always with check icon) |
-| `tertiary-container` (Tint) | `#10B981` at 15% | `#059669` at 12% | Ready pill / correct-option background |
-| `warning` | `#FBBF24` | `#B45309` | Low-confidence answers, "not found in your material", Hard rating |
-| `error` | `#FFB4AB` | `#DC2626` | Wrong option feedback (always with cross icon), validation errors |
-| `on-surface` (Text primary) | `#E2E8F0` | `#0F172A` | Headings, note body text |
-| `on-surface-variant` (Text secondary) | `#94A3B8` | `#475569` | Captions, metadata, placeholders |
-| `outline-variant` | `#1E293B` | `#CBD5E1` | Hairline 1px borders |
-| `focus-ring` | `#818CF8` | `#4F46E5` | 2px keyboard focus outline |
-| `disabled` | `#475569` | `#94A3B8` | Disabled text/icons |
-| `scrim` | `#020617` at 60% | `#0F172A` at 40% | Drawer/modal overlay |
+| `--surface-container-lowest` (`canvas`) | `#FCFBF7` | `#141413` | Main workspace & reading canvas |
+| `--surface-container-low` (`rail`) | `#F4F2EB` | `#1C1B19` | Left Sources rail, right AI Tutor drawer, secondary shelves |
+| `--surface-container` (`card`) | `#FFFFFF` | `#22211E` | Notebook sheets, index flashcards, quiz rows, inputs, modals |
+| `--surface-container-high` (`hover`) | `#EDEAE0` | `#2C2A26` | Hover rows, inactive controls |
+| `--surface-container-highest` | `#E4E0D3` | `#36332E` | Pressed controls, disabled button background |
+| `--outline-variant` (`border`) | `#DAD6C8` | `#36332D` | Mandatory 1px hairline border separating surfaces |
+| `--on-surface` (`ink`) | `#111318` | `#F2EFE9` | Primary headings & reading body |
+| `--on-surface-variant` (`muted ink`) | `#5B5F6B` | `#A5A095` | Captions, metadata, placeholders |
+| `--primary` / `--primary-container` | `#14213D` | `#F2EFE9` | Primary action buttons & active workspace tabs |
+| `--on-primary` | `#FFFFFF` | `#141413` | Foreground text on primary buttons & active tabs |
+| `--highlight` (`highlight-ink`) | `#FFD84D` (`#111318`) | `#FFD84D` (`#111318`) | Marker highlight on key terms in notes & flashcard top rule |
+| `--secondary` (`citation` badge) | `#0B5FA5` | `#6EB3EB` | Cobalt inline `[1]` citation chips (`#0B5FA5` fill w/ `#FFFFFF` text) & source badges |
+| `--tertiary` (`success`) | `#2F7D4F` | `#6BC28C` | Correct MCQs & Ready badges (always paired with check icon + label) |
+| `--warning` | `#B7791F` | `#E2A94B` | Missing source gaps, transcript prompts, Hard card rating |
+| `--error` | `#C0392B` | `#E8766B` | Wrong MCQs (paired with cross icon + text), Again rating |
+| `--focus-ring` | `#0B5FA5` | `#6EB3EB` | 2px keyboard focus outline |
 
-## 2. Mastery & Flashcard Rating State Matrix
+## 2. Typography & Measure Standards
+- **Headings**: `Newsreader` (serif) via `next/font/google`
+- **Body & UI**: `IBM Plex Sans` (`16px` body size, `1.65` line height)
+- **Code, Citations, Metadata & Formulas**: `IBM Plex Mono`
+- **Reading Measure**: Note sheets constrained to `~70ch` (`max-w-[70ch]`) for textbook readability.
 
-| Mastery / Rating State | Token | Usage |
-| :--- | :--- | :--- |
-| **New** | `outline-variant` | Unseen flashcards |
-| **Learning / Again** | `error` | Flashcard "Again", weak topics |
-| **Hard** | `warning` | Flashcard "Hard" |
-| **Good / Review** | `secondary` | Flashcard "Good", scheduled review |
-| **Easy / Mastered** | `tertiary` | Flashcard "Easy", mastery meter full |
-
-## 3. Typography & Accessibility Standards
-- **Headlines & UI Body**: `Geist` (`next/font/google`)
-- **Labels, Citations & Formulas**: `JetBrains Mono` (`next/font/google`)
-- **Accessibility Invariants**:
-  - Correct MCQ states and Ready badges always pair `tertiary` color with a check icon (`CheckCircle2`).
-  - Incorrect MCQ states always pair `error` color with a cross icon (`XCircle`).
-  - Keyboard navigation surfaces a `2px` `focus-ring` outline (`#818CF8` dark / `#4F46E5` light).
+## 3. Structural Invariants
+- Zero gradients, zero purple/indigo/cyan accents, zero drop shadows, zero blur/glassmorphism, zero emoji or sparkle icons.
+- Maximum corner radius `8px` (`rounded-[6px]` / `rounded-[8px]`), with zero pill-shaped cards.
+- Quiz answer feedback pairs icons (`Check` / `X`) plus explicit status text (`Correct` / `Incorrect`), never color alone.

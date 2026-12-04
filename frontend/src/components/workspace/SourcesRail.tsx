@@ -123,26 +123,26 @@ export function SourcesRail({
   };
 
   const renderIcon = (type: SourceItem["source_type"]) => {
-    if (type === "youtube") return <Film className="h-4 w-4 text-secondary" />;
-    if (type === "pptx") return <Presentation className="h-4 w-4 text-primary" />;
-    return <FileText className="h-4 w-4 text-tertiary" />;
+    if (type === "youtube") return <Film className="h-3.5 w-3.5 text-secondary" strokeWidth={1.5} />;
+    if (type === "pptx") return <Presentation className="h-3.5 w-3.5 text-secondary" strokeWidth={1.5} />;
+    return <FileText className="h-3.5 w-3.5 text-secondary" strokeWidth={1.5} />;
   };
 
   return (
     <aside className="flex h-full flex-col justify-between bg-surface-container-low lg:border-r lg:border-outline-variant">
       <div className="flex-1 overflow-y-auto p-4">
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-3 flex items-center justify-between border-b border-outline-variant pb-2.5">
           <div className="flex items-center gap-2">
-            <h2 className="font-mono text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+            <h2 className="font-mono text-xs font-medium uppercase tracking-wider text-on-surface-variant">
               Sources
             </h2>
-            <span className="rounded bg-surface-container-high px-1.5 py-0.5 font-mono text-[11px] text-on-surface">
+            <span className="rounded-[4px] border border-outline-variant bg-surface-container px-1.5 py-0.5 font-mono text-[11px] text-on-surface">
               {sources.length}
             </span>
           </div>
           {isDemo && (
-            <span className="rounded-full border border-primary/30 bg-primary-container/15 px-2 py-0.5 font-mono text-[10px] text-primary">
-              DEMO
+            <span className="rounded-[4px] border border-secondary/35 bg-secondary-container px-2 py-0.5 font-mono text-[10px] font-medium uppercase text-secondary">
+              Sample
             </span>
           )}
         </div>
@@ -156,33 +156,33 @@ export function SourcesRail({
               <div
                 key={src.id}
                 className={cn(
-                  "group rounded-xl border p-3 transition-all",
+                  "group rounded-[8px] border p-3 transition-colors",
                   isHighlighted
-                    ? "border-secondary bg-secondary-container ring-2 ring-secondary/50"
+                    ? "border-secondary bg-secondary-container"
                     : "border-outline-variant bg-surface-container hover:bg-surface-container-high"
                 )}
               >
-                <div className="mb-1.5 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5">
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <div className="inline-flex items-center gap-1.5 rounded-[4px] border border-secondary/30 bg-secondary-container px-1.5 py-0.5">
                     {renderIcon(src.source_type)}
-                    <span className="font-mono text-[10px] uppercase tracking-wider text-on-surface-variant">
+                    <span className="font-mono text-[10px] font-medium uppercase tracking-wider text-secondary">
                       {src.source_type}
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     {src.status === "ready" ? (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-tertiary/30 bg-tertiary-container px-2 py-0.5 font-mono text-[10px] text-tertiary">
-                        <CheckCircle2 className="h-3 w-3 shrink-0" />
+                      <span className="inline-flex items-center gap-1 rounded-[4px] border border-tertiary/35 bg-tertiary-container px-1.5 py-0.5 font-mono text-[10px] text-tertiary">
+                        <CheckCircle2 className="h-3 w-3 shrink-0" strokeWidth={1.5} />
                         Ready
                       </span>
                     ) : src.status === "failed" ? (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-error/30 bg-error-container px-2 py-0.5 font-mono text-[10px] text-error">
-                        <XCircle className="h-3 w-3 shrink-0" />
+                      <span className="inline-flex items-center gap-1 rounded-[4px] border border-error/35 bg-error-container px-1.5 py-0.5 font-mono text-[10px] text-error">
+                        <XCircle className="h-3 w-3 shrink-0" strokeWidth={1.5} />
                         Failed
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full border border-warning/30 bg-warning-container px-2 py-0.5 font-mono text-[10px] text-warning">
-                        <AlertTriangle className="h-3 w-3 shrink-0" />
+                      <span className="inline-flex items-center gap-1 rounded-[4px] border border-warning/35 bg-warning-container px-1.5 py-0.5 font-mono text-[10px] text-warning">
+                        <AlertTriangle className="h-3 w-3 shrink-0" strokeWidth={1.5} />
                         {src.status === "needs_transcript" ? "Transcript Needed" : src.status}
                       </span>
                     )}
@@ -191,16 +191,28 @@ export function SourcesRail({
                         type="button"
                         onClick={() => handleDelete(src.id)}
                         aria-label={`Remove ${src.title}`}
-                        className="rounded p-0.5 text-on-surface-variant opacity-0 transition hover:text-error group-hover:opacity-100"
+                        className="rounded-[4px] p-0.5 text-on-surface-variant opacity-0 transition hover:text-error group-hover:opacity-100"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                       </button>
                     )}
                   </div>
                 </div>
 
-                <p className="line-clamp-2 text-xs font-semibold leading-snug text-on-surface">
-                  {src.title}
+                <p
+                  title={src.title}
+                  className="line-clamp-2 text-sm font-medium leading-snug text-on-surface"
+                >
+                  {src.title.split("_").map((part, partIdx, arr) => (
+                    <span key={partIdx}>
+                      {part}
+                      {partIdx < arr.length - 1 && (
+                        <>
+                          _<wbr />
+                        </>
+                      )}
+                    </span>
+                  ))}
                 </p>
 
                 <div className="mt-2 flex items-center justify-between font-mono text-[11px] text-on-surface-variant">
@@ -212,7 +224,7 @@ export function SourcesRail({
                   <button
                     type="button"
                     onClick={() => openTranscriptCompletion(src)}
-                    className="mt-2.5 w-full rounded-lg border border-warning/40 bg-warning-container py-1.5 text-xs font-medium text-warning transition hover:opacity-90"
+                    className="mt-2.5 w-full rounded-[6px] border border-warning/40 bg-warning-container py-1.5 text-xs font-medium text-warning transition hover:opacity-90"
                   >
                     Paste Transcript / .SRT
                   </button>
@@ -237,38 +249,38 @@ export function SourcesRail({
               ? "Demo set is read-only — create a new Study Set from Home to upload your own"
               : "Add YouTube, PDF, PPTX, DOCX, or text"
           }
-          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-outline-variant bg-surface-container px-4 py-2.5 text-xs font-semibold text-on-surface transition hover:bg-surface-container-high disabled:cursor-not-allowed disabled:bg-surface-container-highest disabled:text-on-surface-variant disabled:opacity-80"
+          className="flex min-h-10 w-full items-center justify-center gap-2 rounded-[6px] border border-outline-variant bg-surface-container px-4 py-2 text-xs font-medium text-on-surface transition hover:bg-surface-container-high disabled:cursor-not-allowed disabled:bg-surface-container-highest disabled:text-on-surface-variant"
         >
-          <Plus className="h-4 w-4 text-primary" />
-          <span>{isDemo ? "Demo Sources Locked" : "Add Study Source"}</span>
+          <Plus className="h-4 w-4 text-primary" strokeWidth={1.5} />
+          <span>{isDemo ? "Sample Sources Locked" : "Add Study Source"}</span>
         </button>
       </div>
 
       {modalOpen && (
         <div
           onClick={handleBackdropClick}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Add study source"
         >
-          <div className="w-full max-w-lg rounded-2xl border border-outline-variant bg-surface-container-low p-6 shadow-2xl">
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-base font-bold text-on-surface">
-                {completingSourceId ? "Complete YouTube Transcript" : "Add Educational Source"}
+          <div className="w-full max-w-lg rounded-[8px] border border-outline-variant bg-surface-container p-6">
+            <div className="mb-4 flex items-center justify-between border-b border-outline-variant pb-3">
+              <h3 className="font-serif text-xl font-semibold text-on-surface">
+                {completingSourceId ? "Complete YouTube Transcript" : "Add Study Material"}
               </h3>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
                 aria-label="Close modal"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" strokeWidth={1.5} />
               </button>
             </div>
 
             {!completingSourceId && (
-              <div className="mb-4 grid grid-cols-3 gap-1 rounded-xl bg-surface-container-lowest p-1">
+              <div className="mb-4 grid grid-cols-3 gap-1.5">
                 {(["youtube", "file", "text"] as const).map((t) => (
                   <button
                     key={t}
@@ -278,10 +290,10 @@ export function SourcesRail({
                       setError("");
                     }}
                     className={cn(
-                      "rounded-lg py-2 text-xs font-semibold capitalize transition",
+                      "rounded-[6px] border py-2 text-xs font-medium transition",
                       tab === t
-                        ? "bg-surface-container-highest text-on-surface shadow-sm"
-                        : "text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
+                        ? "border-primary bg-primary-container text-on-primary"
+                        : "border-outline-variant bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
                     )}
                   >
                     {t === "youtube" ? "YouTube URL" : t === "file" ? "Upload File" : "Paste Notes"}
@@ -291,8 +303,8 @@ export function SourcesRail({
             )}
 
             {error && (
-              <p className="mb-3 flex items-start gap-2 rounded-xl border border-error/30 bg-error-container p-3 text-xs text-error">
-                <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <p className="mb-3 flex items-start gap-2 rounded-[6px] border border-error/40 bg-error-container p-3 text-xs text-error">
+                <XCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
                 <span>{error}</span>
               </p>
             )}
@@ -300,7 +312,7 @@ export function SourcesRail({
             {tab === "youtube" && (
               <form onSubmit={handleYouTubeSubmit} className="space-y-4">
                 <div>
-                  <label className="mb-1.5 block text-xs font-medium text-on-surface-variant">
+                  <label className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-on-surface-variant">
                     YouTube Lecture Link
                   </label>
                   <input
@@ -309,15 +321,15 @@ export function SourcesRail({
                     value={youtubeUrl}
                     onChange={(e) => setYoutubeUrl(e.target.value)}
                     placeholder="https://www.youtube.com/watch?v=..."
-                    className="w-full rounded-xl border border-outline-variant bg-surface-container px-3 py-2.5 font-mono text-xs text-on-surface placeholder:text-on-surface-variant"
+                    className="w-full rounded-[6px] border border-outline-variant bg-surface-container-lowest px-3 py-2.5 font-mono text-xs text-on-surface placeholder:text-on-surface-variant"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={busy}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary-container py-2.5 text-sm font-semibold text-on-primary transition hover:opacity-90 disabled:opacity-60"
+                  className="flex min-h-10 w-full items-center justify-center gap-2 rounded-[6px] border border-primary bg-primary-container py-2 text-sm font-medium text-on-primary transition hover:opacity-90 disabled:opacity-60"
                 >
-                  {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {busy && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />}
                   <span>{busy ? "Extracting Captions…" : "Ingest YouTube Lecture"}</span>
                 </button>
               </form>
@@ -339,18 +351,18 @@ export function SourcesRail({
                   type="button"
                   disabled={busy}
                   onClick={() => fileInputRef.current?.click()}
-                  className="flex w-full flex-col items-center justify-center rounded-xl border-2 border-dashed border-outline-variant bg-surface-container px-6 py-10 text-center transition hover:border-primary hover:bg-surface-container-high"
+                  className="flex w-full flex-col items-center justify-center rounded-[6px] border border-dashed border-outline-variant bg-surface-container-lowest px-6 py-9 text-center transition hover:bg-surface-container-high"
                 >
                   {busy ? (
-                    <Loader2 className="mb-2 h-7 w-7 animate-spin text-primary" />
+                    <Loader2 className="mb-2 h-6 w-6 animate-spin text-secondary" strokeWidth={1.5} />
                   ) : (
-                    <Upload className="mb-2 h-7 w-7 text-primary" />
+                    <Upload className="mb-2 h-6 w-6 text-secondary" strokeWidth={1.5} />
                   )}
-                  <span className="text-sm font-semibold text-on-surface">
+                  <span className="text-sm font-medium text-on-surface">
                     {busy ? "Parsing & Indexing Chunks…" : "Select PDF, PPTX, DOCX, TXT, or SRT/VTT"}
                   </span>
                   <span className="mt-1 font-mono text-xs text-on-surface-variant">
-                    Max 15 MB · Auto Gemini OCR fallback for scanned PDFs
+                    Max 15 MB · Auto OCR fallback for scanned PDFs
                   </span>
                 </button>
               </div>
@@ -359,10 +371,10 @@ export function SourcesRail({
             {tab === "text" && (
               <form onSubmit={handleTextSubmit} className="space-y-3">
                 {completingSourceId && (
-                  <p className="flex items-start gap-2 rounded-xl border border-warning/30 bg-warning-container p-2.5 text-xs text-warning">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <p className="flex items-start gap-2 rounded-[6px] border border-warning/35 bg-warning-container p-2.5 text-xs text-warning">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
                     <span>
-                      YouTube blocked automated fetching from the cloud worker. Paste the video transcript below to finish indexing!
+                      YouTube blocked automated fetching from the cloud worker. Paste the video transcript below to finish indexing.
                     </span>
                   </p>
                 )}
@@ -371,7 +383,7 @@ export function SourcesRail({
                   value={textTitle}
                   onChange={(e) => setTextTitle(e.target.value)}
                   placeholder="Source Title (e.g., Week 4 Lecture Transcript)"
-                  className="w-full rounded-xl border border-outline-variant bg-surface-container px-3 py-2 text-xs text-on-surface placeholder:text-on-surface-variant"
+                  className="w-full rounded-[6px] border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant"
                 />
                 <textarea
                   rows={6}
@@ -379,14 +391,14 @@ export function SourcesRail({
                   value={textBody}
                   onChange={(e) => setTextBody(e.target.value)}
                   placeholder="Paste lecture transcript, textbook chapter, or notes here..."
-                  className="w-full rounded-xl border border-outline-variant bg-surface-container p-3 text-xs text-on-surface placeholder:text-on-surface-variant"
+                  className="w-full rounded-[6px] border border-outline-variant bg-surface-container-lowest p-3 text-sm leading-relaxed text-on-surface placeholder:text-on-surface-variant"
                 />
                 <button
                   type="submit"
                   disabled={busy}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary-container py-2.5 text-sm font-semibold text-on-primary transition hover:opacity-90 disabled:opacity-60"
+                  className="flex min-h-10 w-full items-center justify-center gap-2 rounded-[6px] border border-primary bg-primary-container py-2 text-sm font-medium text-on-primary transition hover:opacity-90 disabled:opacity-60"
                 >
-                  {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {busy && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />}
                   <span>{busy ? "Indexing Text…" : "Save & Index Study Material"}</span>
                 </button>
               </form>

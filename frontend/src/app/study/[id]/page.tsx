@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -49,6 +49,11 @@ export default function StudyWorkspacePage() {
   const [activeCitationNotice, setActiveCitationNotice] = useState<CitationRef | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
+  const centerScrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    centerScrollRef.current?.scrollTo({ top: 0 });
+  }, [centerTab, mobilePane]);
 
   const loadStudySet = useCallback(async () => {
     try {
@@ -90,16 +95,16 @@ export default function StudyWorkspacePage() {
   const handleCitationClick = (cit: CitationRef) => {
     setHighlightedSourceTitle(cit.source_title);
     setActiveCitationNotice(cit);
-    setTimeout(() => setHighlightedSourceTitle(null), 2200);
-    setTimeout(() => setActiveCitationNotice(null), 4000);
+    setTimeout(() => setHighlightedSourceTitle(null), 2400);
+    setTimeout(() => setActiveCitationNotice(null), 4200);
   };
 
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-surface-container-lowest text-on-surface">
         <div className="flex items-center gap-3 font-mono text-sm">
-          <Loader2 className="h-5 w-5 animate-spin text-primary" />
-          <span>Loading Obsidian Study Workspace…</span>
+          <Loader2 className="h-5 w-5 animate-spin text-primary" strokeWidth={1.5} />
+          <span>Loading Study Notebook…</span>
         </div>
       </div>
     );
@@ -108,10 +113,10 @@ export default function StudyWorkspacePage() {
   if (error || !detail) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-surface-container-lowest p-6 text-center">
-        <p className="text-sm font-semibold text-error">{error || "Study Set not found."}</p>
+        <p className="text-sm font-medium text-error">{error || "Study Set not found."}</p>
         <Link
           href="/"
-          className="rounded-xl bg-primary-container px-4 py-2 text-xs font-semibold text-on-primary transition hover:opacity-90"
+          className="rounded-[6px] border border-primary bg-primary-container px-4 py-2 text-xs font-medium text-on-primary transition hover:opacity-90"
         >
           Back to Learnloop Home
         </Link>
@@ -124,20 +129,22 @@ export default function StudyWorkspacePage() {
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-surface-container-lowest text-on-surface">
       {/* Top Workspace Header */}
-      <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-outline-variant bg-surface-container-low/95 px-2.5 backdrop-blur-md sm:px-4">
+      <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-outline-variant bg-surface-container-lowest px-2.5 sm:px-4">
         <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-3">
           <Link
             href="/"
             aria-label="Back to home"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
           </Link>
           <Link href="/" aria-label="Learnloop Home" className="inline-flex shrink-0 items-center">
             <BrandLogo size="sm" compactOnMobile />
           </Link>
           <span className="hidden text-on-surface-variant sm:inline">/</span>
-          <h1 className="min-w-0 truncate text-sm font-semibold text-on-surface">{detail.study_set.title}</h1>
+          <h1 className="min-w-0 truncate font-serif text-base font-semibold text-on-surface sm:text-lg">
+            {detail.study_set.title}
+          </h1>
         </div>
 
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
@@ -145,9 +152,9 @@ export default function StudyWorkspacePage() {
           {detail.offline_preview && (
             <span
               title="Backend unreachable — showing Offline Demo Preview"
-              className="hidden items-center gap-1 rounded-full border border-warning/30 bg-warning-container px-2.5 py-1 font-mono text-[10px] text-warning sm:inline-flex"
+              className="hidden items-center gap-1 rounded-[6px] border border-warning/35 bg-warning-container px-2.5 py-1 font-mono text-[11px] text-warning sm:inline-flex"
             >
-              <AlertTriangle className="h-3 w-3 shrink-0" />
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
               <span>Offline Demo Preview</span>
             </span>
           )}
@@ -161,17 +168,22 @@ export default function StudyWorkspacePage() {
             type="button"
             onClick={toggleTheme}
             aria-label="Toggle color theme"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface"
+            title={theme === "dark" ? "Switch to light notebook mode" : "Switch to warm charcoal mode"}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] border border-transparent text-on-surface-variant transition hover:border-outline-variant hover:bg-surface-container-high hover:text-on-surface"
           >
-            {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            {theme === "dark" ? (
+              <Sun className="h-4 w-4" strokeWidth={1.5} />
+            ) : (
+              <Moon className="h-4 w-4" strokeWidth={1.5} />
+            )}
           </button>
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
             aria-label="Settings"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] border border-transparent text-on-surface-variant transition hover:border-outline-variant hover:bg-surface-container-high hover:text-on-surface"
           >
-            <Settings className="h-4 w-4" />
+            <Settings className="h-4 w-4" strokeWidth={1.5} />
           </button>
         </div>
       </header>
@@ -202,13 +214,13 @@ export default function StudyWorkspacePage() {
               }
             }}
             className={cn(
-              "relative flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[11px] font-semibold transition",
+              "relative flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-[6px] border px-1 py-1.5 text-[11px] font-medium transition",
               mobilePane === id
-                ? "bg-primary-container text-on-primary shadow-sm"
-                : "text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
+                ? "border-primary bg-primary-container text-on-primary"
+                : "border-transparent text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
             )}
           >
-            <Icon className="h-4 w-4 shrink-0" />
+            <Icon className="h-4 w-4 shrink-0" strokeWidth={1.5} />
             <span className="truncate leading-none">
               {id === "sources" ? `${shortLabel} (${detail.sources.length})` : shortLabel}
             </span>
@@ -216,10 +228,20 @@ export default function StudyWorkspacePage() {
         ))}
       </nav>
 
-      {/* Active Citation Toast */}
+      {/* Active Citation Notice */}
       {activeCitationNotice && (
-        <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-full border border-secondary/40 bg-surface-container-low/95 px-4 py-2 font-mono text-xs text-secondary shadow-xl backdrop-blur">
-          Cited [{activeCitationNotice.ref}]: {activeCitationNotice.source_title} · {activeCitationNotice.locator}
+        <div className="fixed bottom-4 left-1/2 z-50 flex max-w-[92vw] -translate-x-1/2 items-center gap-2.5 rounded-[6px] border border-secondary bg-surface-container px-3.5 py-2 font-mono text-xs text-on-surface">
+          <span className="citation-chip shrink-0 px-1.5 py-0.5">[{activeCitationNotice.ref}]</span>
+          <span className="truncate">
+            {activeCitationNotice.source_title} · {activeCitationNotice.locator}
+          </span>
+          <button
+            type="button"
+            onClick={() => setMobilePane("sources")}
+            className="shrink-0 font-medium text-secondary hover:underline lg:hidden"
+          >
+            Sources
+          </button>
         </div>
       )}
 
@@ -249,13 +271,13 @@ export default function StudyWorkspacePage() {
           )}
         >
           {/* Desktop Tab Switcher */}
-          <div className="hidden shrink-0 items-center justify-between border-b border-outline-variant bg-surface-container-lowest px-6 pt-3 lg:flex">
-            <div className="flex items-center gap-6" role="tablist">
+          <div className="hidden shrink-0 items-center justify-between border-b border-outline-variant bg-surface-container-lowest px-6 py-2.5 lg:flex">
+            <div className="flex items-center gap-2" role="tablist">
               {(
                 [
                   { id: "notes", label: "Notes", Icon: FileText },
                   { id: "flashcards", label: "Flashcards", Icon: Layers },
-                  { id: "quiz", label: "MCQ Quiz", Icon: BookOpen },
+                  { id: "quiz", label: "Quiz", Icon: BookOpen },
                 ] as const
               ).map(({ id, label, Icon }) => (
                 <button
@@ -268,26 +290,26 @@ export default function StudyWorkspacePage() {
                     setMobilePane(id);
                   }}
                   className={cn(
-                    "flex items-center gap-2 border-b-2 pb-3 text-sm font-semibold transition",
+                    "inline-flex min-h-9 items-center gap-2 rounded-[6px] border px-3.5 py-1.5 text-sm font-medium transition",
                     centerTab === id
-                      ? "border-primary text-primary"
-                      : "border-transparent text-on-surface-variant hover:text-on-surface"
+                      ? "border-primary bg-primary-container text-on-primary"
+                      : "border-transparent text-on-surface-variant hover:border-outline-variant hover:bg-surface-container-high hover:text-on-surface"
                   )}
                 >
-                  <Icon className="h-4 w-4" />
+                  <Icon className="h-4 w-4" strokeWidth={1.5} />
                   <span>{label}</span>
                 </button>
               ))}
             </div>
-            <span className="pb-2 font-mono text-xs text-on-surface-variant">
+            <span className="font-mono text-xs text-on-surface-variant">
               {detail.sources.filter((s) => s.status === "ready").length} ready sources indexed
             </span>
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4 sm:p-8">
+          <div ref={centerScrollRef} className="flex-1 overflow-y-auto p-4 sm:p-8">
             {detail.offline_preview && (
-              <div className="mx-auto mb-4 flex max-w-3xl items-center gap-2 rounded-xl border border-warning/30 bg-warning-container px-3 py-2 font-mono text-[11px] text-warning sm:hidden">
-                <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+              <div className="mx-auto mb-4 flex max-w-[70ch] items-center gap-2 rounded-[6px] border border-warning/35 bg-warning-container px-3 py-2 font-mono text-[11px] text-warning sm:hidden">
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
                 <span>Offline Demo Preview</span>
               </div>
             )}
