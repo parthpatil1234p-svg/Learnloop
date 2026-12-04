@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     port: int = 8000
 
     frontend_url: str = "http://localhost:3000"
-    cors_origin_regex: str = r"^https://.*\.vercel\.app$"
+    cors_origin_regex: str = r"^https://.*\.(vercel\.app|workers\.dev|pages\.dev)$"
 
     supabase_url: str = ""
     supabase_service_role_key: str = ""

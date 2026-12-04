@@ -5,10 +5,12 @@
 *.pem
 *.key
 
-# Node / Next.js
+# Node / Next.js / Cloudflare vinext
 node_modules/
 frontend/node_modules/
 frontend/.next/
+frontend/.vinext/
+frontend/.cloudflare/
 frontend/out/
 frontend/dist/
 frontend/.vercel/

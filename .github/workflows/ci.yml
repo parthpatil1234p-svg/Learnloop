@@ -51,9 +51,9 @@ jobs:
         run: pnpm lint
       - name: Unit tests
         run: pnpm test
-      - name: Production build
+      - name: Production build (Next.js & Cloudflare vinext)
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: example-anon-key-placeholder
           NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
-        run: pnpm build
+        run: pnpm build && pnpm run build:vinext

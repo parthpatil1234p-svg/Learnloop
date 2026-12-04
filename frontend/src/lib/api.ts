@@ -87,7 +87,7 @@ async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (!res.ok) {
     let message = `Request failed (${res.status})`;
     try {
-      const errBody = await res.json();
+      const errBody = (await res.json()) as { detail?: unknown };
       if (errBody?.detail) {
         message = typeof errBody.detail === "string" ? errBody.detail : JSON.stringify(errBody.detail);
       }
@@ -274,8 +274,10 @@ export async function streamTutorChat(
   if (!res.ok || !res.body) {
     let message = `Tutor chat failed (${res.status})`;
     try {
-      const errJson = await res.json();
-      if (errJson?.detail) message = errJson.detail;
+      const errJson = (await res.json()) as { detail?: unknown };
+      if (errJson?.detail) {
+        message = typeof errJson.detail === "string" ? errJson.detail : JSON.stringify(errJson.detail);
+      }
     } catch {
       // ignore
     }
