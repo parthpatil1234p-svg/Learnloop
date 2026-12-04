@@ -1,0 +1,325 @@
+"use client";
+
+import { clientEnv } from "./env";
+import { DEMO_STUDY_SET_DETAIL, DEMO_STUDY_SET_ID, DEMO_STUDY_SET_SUMMARY } from "./demoFallback";
+import { getSupabaseBrowserClient } from "./supabase/client";
+import type {
+  CitationRef,
+  FlashcardConfidence,
+  HealthStatus,
+  NoteMode,
+  QuizDifficulty,
+  SourceItem,
+  StudyArtifactRecord,
+  StudySetDetail,
+  StudySetSummary,
+} from "./types";
+
+const GUEST_STORAGE_KEY = "learnloop_guest_session";
+const BYOK_KEY_STORAGE = "learnloop_byok_api_key";
+const BYOK_PROVIDER_STORAGE = "learnloop_byok_provider";
+
+export function getOrCreateGuestToken(): string {
+  if (typeof window === "undefined") return "";
+  let token = window.localStorage.getItem(GUEST_STORAGE_KEY);
+  if (!token || token.length < 8) {
+    token = crypto.randomUUID();
+    window.localStorage.setItem(GUEST_STORAGE_KEY, token);
+  }
+  return token;
+}
+
+export function getByokSettings(): { apiKey: string; provider: string } {
+  if (typeof window === "undefined") return { apiKey: "", provider: "gemini" };
+  return {
+    apiKey: window.localStorage.getItem(BYOK_KEY_STORAGE) || "",
+    provider: window.localStorage.getItem(BYOK_PROVIDER_STORAGE) || "gemini",
+  };
+}
+
+export function saveByokSettings(apiKey: string, provider: string): void {
+  if (typeof window === "undefined") return;
+  if (apiKey.trim()) {
+    window.localStorage.setItem(BYOK_KEY_STORAGE, apiKey.trim());
+    window.localStorage.setItem(BYOK_PROVIDER_STORAGE, provider);
+  } else {
+    window.localStorage.removeItem(BYOK_KEY_STORAGE);
+  }
+}
+
+async function buildAuthHeaders(): Promise<Record<string, string>> {
+  const headers: Record<string, string> = {};
+  const guestToken = getOrCreateGuestToken();
+  if (guestToken) {
+    headers["X-Guest-Session"] = guestToken;
+  }
+
+  const byok = getByokSettings();
+  if (byok.apiKey) {
+    headers["X-LLM-Api-Key"] = byok.apiKey;
+    headers["X-LLM-Provider"] = byok.provider;
+  }
+
+  const supabase = getSupabaseBrowserClient();
+  if (supabase) {
+    const { data } = await supabase.auth.getSession();
+    if (data.session?.access_token) {
+      headers["Authorization"] = `Bearer ${data.session.access_token}`;
+    }
+  }
+  return headers;
+}
+
+async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const authHeaders = await buildAuthHeaders();
+  const baseUrl = clientEnv.NEXT_PUBLIC_API_BASE_URL.replace(/\/$/, "");
+  const isFormData = typeof FormData !== "undefined" && init.body instanceof FormData;
+
+  const res = await fetch(`${baseUrl}${path}`, {
+    ...init,
+    headers: {
+      ...(isFormData ? {} : { "Content-Type": "application/json" }),
+      ...authHeaders,
+      ...(init.headers || {}),
+    },
+  });
+
+  if (!res.ok) {
+    let message = `Request failed (${res.status})`;
+    try {
+      const errBody = await res.json();
+      if (errBody?.detail) {
+        message = typeof errBody.detail === "string" ? errBody.detail : JSON.stringify(errBody.detail);
+      }
+    } catch {
+      // keep status text
+    }
+    throw new Error(message);
+  }
+
+  if (res.status === 204) {
+    return undefined as T;
+  }
+  return res.json() as Promise<T>;
+}
+
+export async function checkBackendHealth(): Promise<HealthStatus | null> {
+  const baseUrl = clientEnv.NEXT_PUBLIC_API_BASE_URL.replace(/\/$/, "");
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    const res = await fetch(`${baseUrl}/health`, { signal: controller.signal, cache: "no-store" });
+    clearTimeout(timeout);
+    if (!res.ok) return null;
+    return (await res.json()) as HealthStatus;
+  } catch {
+    return null;
+  }
+}
+
+export async function listStudySets(): Promise<{ sets: StudySetSummary[]; offline: boolean }> {
+  try {
+    const sets = await apiFetch<StudySetSummary[]>("/api/v1/study-sets");
+    if (sets.length === 0) {
+      return { sets: [DEMO_STUDY_SET_SUMMARY], offline: false };
+    }
+    return { sets, offline: false };
+  } catch {
+    return { sets: [DEMO_STUDY_SET_SUMMARY], offline: true };
+  }
+}
+
+export async function createStudySet(title: string, description = ""): Promise<StudySetSummary> {
+  return apiFetch<StudySetSummary>("/api/v1/study-sets", {
+    method: "POST",
+    body: JSON.stringify({ title, description }),
+  });
+}
+
+export async function getStudySetDetail(studySetId: string): Promise<StudySetDetail> {
+  try {
+    return await apiFetch<StudySetDetail>(`/api/v1/study-sets/${studySetId}`);
+  } catch (err) {
+    if (studySetId === DEMO_STUDY_SET_ID) {
+      return DEMO_STUDY_SET_DETAIL;
+    }
+    throw err;
+  }
+}
+
+export async function claimGuestStudySets(): Promise<{ migrated_count: number }> {
+  return apiFetch<{ migrated_count: number }>("/api/v1/study-sets/claim", { method: "POST" });
+}
+
+export async function ingestYouTubeSource(studySetId: string, url: string, title?: string): Promise<SourceItem> {
+  return apiFetch<SourceItem>(`/api/v1/study-sets/${studySetId}/sources/youtube`, {
+    method: "POST",
+    body: JSON.stringify({ url, title }),
+  });
+}
+
+export async function ingestFileSource(studySetId: string, file: File): Promise<SourceItem> {
+  const formData = new FormData();
+  formData.append("file", file);
+  return apiFetch<SourceItem>(`/api/v1/study-sets/${studySetId}/sources/file`, {
+    method: "POST",
+    body: formData,
+  });
+}
+
+export async function ingestTextSource(
+  studySetId: string,
+  title: string,
+  content: string,
+  sourceIdToComplete?: string
+): Promise<SourceItem> {
+  return apiFetch<SourceItem>(`/api/v1/study-sets/${studySetId}/sources/text`, {
+    method: "POST",
+    body: JSON.stringify({
+      title,
+      content,
+      source_id_to_complete: sourceIdToComplete || null,
+    }),
+  });
+}
+
+export async function deleteSource(studySetId: string, sourceId: string): Promise<void> {
+  return apiFetch<void>(`/api/v1/study-sets/${studySetId}/sources/${sourceId}`, {
+    method: "DELETE",
+  });
+}
+
+export async function generateNotes(
+  studySetId: string,
+  mode: NoteMode,
+  focusTopic = ""
+): Promise<StudyArtifactRecord> {
+  return apiFetch<StudyArtifactRecord>(`/api/v1/study-sets/${studySetId}/generate/notes`, {
+    method: "POST",
+    body: JSON.stringify({ mode, focus_topic: focusTopic }),
+  });
+}
+
+export async function generateFlashcards(
+  studySetId: string,
+  cardCount: 8 | 12 | 16 = 8,
+  focusTopic = ""
+): Promise<StudyArtifactRecord> {
+  return apiFetch<StudyArtifactRecord>(`/api/v1/study-sets/${studySetId}/generate/flashcards`, {
+    method: "POST",
+    body: JSON.stringify({ card_count: cardCount, focus_topic: focusTopic }),
+  });
+}
+
+export async function recordFlashcardProgress(
+  studySetId: string,
+  artifactId: string,
+  cardId: string,
+  confidence: FlashcardConfidence
+): Promise<void> {
+  await apiFetch(`/api/v1/study-sets/${studySetId}/flashcards/progress`, {
+    method: "POST",
+    body: JSON.stringify({ artifact_id: artifactId, card_id: cardId, confidence }),
+  });
+}
+
+export async function generateQuiz(
+  studySetId: string,
+  questionCount: 5 | 10 | 15 = 5,
+  difficulty: QuizDifficulty = "medium",
+  focusTopic = ""
+): Promise<StudyArtifactRecord> {
+  return apiFetch<StudyArtifactRecord>(`/api/v1/study-sets/${studySetId}/generate/quiz`, {
+    method: "POST",
+    body: JSON.stringify({ question_count: questionCount, difficulty, focus_topic: focusTopic }),
+  });
+}
+
+export async function submitQuizAttempt(
+  studySetId: string,
+  artifactId: string,
+  answers: Record<string, number>
+): Promise<{ score: number; total: number; missed_question_ids: string[] }> {
+  return apiFetch(`/api/v1/study-sets/${studySetId}/quiz/attempt`, {
+    method: "POST",
+    body: JSON.stringify({ artifact_id: artifactId, answers }),
+  });
+}
+
+export async function streamTutorChat(
+  studySetId: string,
+  payload: {
+    message: string;
+    allow_general_knowledge: boolean;
+    socratic_mode: boolean;
+  },
+  callbacks: {
+    onCitations: (citations: CitationRef[]) => void;
+    onToken: (text: string) => void;
+    onDone: (modelUsed: string) => void;
+    onError: (detail: string) => void;
+  }
+): Promise<void> {
+  const authHeaders = await buildAuthHeaders();
+  const baseUrl = clientEnv.NEXT_PUBLIC_API_BASE_URL.replace(/\/$/, "");
+  const res = await fetch(`${baseUrl}/api/v1/study-sets/${studySetId}/chat`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...authHeaders,
+    },
+    body: JSON.stringify(payload),
+  });
+
+  if (!res.ok || !res.body) {
+    let message = `Tutor chat failed (${res.status})`;
+    try {
+      const errJson = await res.json();
+      if (errJson?.detail) message = errJson.detail;
+    } catch {
+      // ignore
+    }
+    callbacks.onError(message);
+    return;
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder("utf-8");
+  let buffer = "";
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+
+    const blocks = buffer.split("\n\n");
+    buffer = blocks.pop() || "";
+
+    for (const block of blocks) {
+      let eventType = "message";
+      let dataLine = "";
+      for (const line of block.split("\n")) {
+        if (line.startsWith("event:")) {
+          eventType = line.slice(6).trim();
+        } else if (line.startsWith("data:")) {
+          dataLine += line.slice(5).trim();
+        }
+      }
+      if (!dataLine) continue;
+      try {
+        const parsed = JSON.parse(dataLine);
+        if (eventType === "citations") {
+          callbacks.onCitations(parsed as CitationRef[]);
+        } else if (eventType === "token") {
+          callbacks.onToken(String(parsed.text || ""));
+        } else if (eventType === "done") {
+          callbacks.onDone(String(parsed.model_used || ""));
+        } else if (eventType === "error") {
+          callbacks.onError(String(parsed.detail || "Streaming error"));
+        }
+      } catch {
+        // ignore malformed partial frame
+      }
+    }
+  }
+}

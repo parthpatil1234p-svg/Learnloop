@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Learnloop — Transformer Architecture &amp; Self-Attention</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface": "#0f131c",
+            "error-container": "#93000a",
+            "surface-tint": "#c0c1ff",
+            "tertiary-container": "#00885d",
+            "on-error": "#690005",
+            "surface-bright": "#353943",
+            "primary-fixed-dim": "#c0c1ff",
+            "tertiary-fixed-dim": "#4edea3",
+            "on-surface": "#dfe2ef",
+            "on-tertiary-fixed": "#002113",
+            "surface-container-low": "#181b25",
+            "tertiary-fixed": "#6ffbbe",
+            "on-error-container": "#ffdad6",
+            "primary": "#c0c1ff",
+            "outline": "#908fa0",
+            "surface-container": "#1c1f29",
+            "secondary-fixed-dim": "#4cd7f6",
+            "surface-dim": "#0f131c",
+            "secondary-container": "#03b5d3",
+            "surface-container-high": "#262a34",
+            "background": "#0f131c",
+            "inverse-on-surface": "#2c303a",
+            "on-primary-fixed": "#07006c",
+            "surface-variant": "#31353f",
+            "on-secondary-fixed-variant": "#004e5c",
+            "inverse-primary": "#494bd6",
+            "on-secondary": "#003640",
+            "on-background": "#dfe2ef",
+            "secondary-fixed": "#acedff",
+            "surface-container-highest": "#31353f",
+            "tertiary": "#4edea3",
+            "inverse-surface": "#dfe2ef",
+            "on-secondary-fixed": "#001f26",
+            "primary-container": "#8083ff",
+            "on-primary-fixed-variant": "#2f2ebe",
+            "on-primary-container": "#0d0096",
+            "on-secondary-container": "#00424e",
+            "on-primary": "#1000a9",
+            "outline-variant": "#464554",
+            "secondary": "#4cd7f6",
+            "surface-container-lowest": "#0a0e17",
+            "primary-fixed": "#e1e0ff",
+            "error": "#ffb4ab",
+            "on-tertiary-container": "#000703",
+            "on-tertiary-fixed-variant": "#005236",
+            "on-tertiary": "#003824",
+            "on-surface-variant": "#c7c4d7"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Geist"
+            ],
+            "display": [
+              "Geist"
+            ],
+            "body": [
+              "Geist"
+            ],
+            "label": [
+              "JetBrains Mono"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    .perspective-1000 {
+      perspective: 1000px;
+    }
+    .transform-style-3d {
+      transform-style: preserve-3d;
+    }
+    .backface-hidden {
+      backface-visibility: hidden;
+    }
+    .rotate-y-180 {
+      transform: rotateY(180deg);
+    }
+  </style>
+</head>
+<body class="bg-surface-container-lowest text-on-surface font-body antialiased min-h-screen flex flex-col selection:bg-primary-container/30 selection:text-primary">
+<!-- TopNavBar -->
+<header class="sticky top-0 z-50 w-full bg-surface-container-lowest/80 dark:bg-surface-container-lowest/80 backdrop-blur-md">
+<div class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-lg bg-primary-container/20 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-xl" data-icon="neurology">neurology</span>
+</div>
+<span class="text-xl font-headline font-bold tracking-tight text-on-surface dark:text-on-surface">Learnloop</span>
+<span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded text-xs font-label bg-surface-container-high text-on-surface-variant ml-2">Obsidian Studio</span>
+</div>
+<div class="flex items-center gap-2 sm:gap-3">
+<button aria-label="Toggle dark mode" class="p-2 rounded-lg text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface hover:bg-surface-container-high dark:hover:bg-surface-container-high transition-colors active:scale-95 transition-transform duration-150" id="theme-toggle" type="button">
+<span class="material-symbols-outlined text-xl" data-icon="dark_mode">dark_mode</span>
+</button>
+<button aria-label="Settings" class="p-2 rounded-lg text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface hover:bg-surface-container-high dark:hover:bg-surface-container-high transition-colors active:scale-95 transition-transform duration-150" type="button">
+<span class="material-symbols-outlined text-xl" data-icon="settings">settings</span>
+</button>
+<button class="ml-1 px-4 py-1.5 rounded-lg bg-primary-container text-on-primary-container font-headline font-semibold text-sm hover:opacity-90 transition-opacity active:scale-95 transition-transform duration-150" type="button">
+          Sign In
+        </button>
+</div>
+</div>
+</header>
+<!-- Workspace Sub-Header -->
+<div class="w-full bg-surface-container-low/70 backdrop-blur-sm border-b border-outline-variant/20">
+<div class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+<div class="flex items-center gap-3">
+<span class="inline-flex items-center justify-center w-7 h-7 rounded bg-surface-container-high text-secondary">
+<span class="material-symbols-outlined text-base" data-icon="menu_book">menu_book</span>
+</span>
+<div>
+<p class="text-xs font-label text-on-surface-variant">Active Workspace</p>
+<h1 class="text-base sm:text-lg font-headline font-bold text-on-surface tracking-tight">Transformer Architecture &amp; Self-Attention</h1>
+</div>
+</div>
+<!-- Workspace Tabs -->
+<nav aria-label="Workspace views" class="inline-flex items-center p-1 rounded-xl bg-surface-container-lowest border border-outline-variant/30 self-start md:self-auto">
+<button class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-headline font-medium text-on-surface-variant hover:text-on-surface transition-colors" type="button">
+          Notes
+        </button>
+<button class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-headline font-semibold bg-primary-container/20 text-primary border border-primary/30 shadow-sm" type="button">
+          Flashcards &amp; Quiz
+        </button>
+<button class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-headline font-medium text-on-surface-variant hover:text-on-surface transition-colors" type="button">
+          MCQ Quiz
+        </button>
+</nav>
+</div>
+</div>
+<!-- Main Workspace Canvas -->
+<main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+<!-- MODULE 1: Upper Half — Elevated 3D Flashcard Deck -->
+<section aria-labelledby="flashcard-section-title" class="rounded-2xl bg-surface-container-low border border-outline-variant/30 p-5 sm:p-7 shadow-xl">
+<!-- Deck Header & Mastery Bar -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+<div class="flex items-center gap-3">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-surface-container-high text-xs font-label text-on-surface">
+<span class="material-symbols-outlined text-sm text-primary" data-icon="style">style</span>
+<span id="card-counter">Card 3 of 8</span>
+</span>
+<h2 class="text-sm font-headline font-semibold text-on-surface-variant" id="flashcard-section-title">Active Recall Deck</h2>
+</div>
+<div class="flex items-center gap-3 sm:min-w-[240px]">
+<div class="flex-1 h-2 rounded-full bg-surface-container-highest overflow-hidden">
+<div class="h-full rounded-full bg-tertiary transition-all duration-300" id="mastery-bar" style="width: 62%;"></div>
+</div>
+<span class="text-xs font-label font-medium text-tertiary whitespace-nowrap" id="mastery-label">62% Mastered</span>
+</div>
+</div>
+<!-- 3D Flashcard Stage -->
+<div class="relative perspective-1000 max-w-2xl mx-auto my-2">
+<!-- Subtle stacked deck depth layers -->
+<div class="absolute inset-x-4 -bottom-2.5 h-6 rounded-2xl bg-surface-container border border-outline-variant/20 -z-10"></div>
+<div class="absolute inset-x-8 -bottom-4 h-6 rounded-2xl bg-surface-container-lowest border border-outline-variant/10 -z-20"></div>
+<div class="relative w-full min-h-[260px] transition-transform duration-500 transform-style-3d cursor-pointer" id="flashcard-inner" onclick="toggleFlashcard()">
+<!-- Front Face -->
+<div class="absolute inset-0 backface-hidden rounded-2xl bg-surface-container border border-outline-variant/40 p-6 sm:p-8 flex flex-col justify-between shadow-lg">
+<div class="flex items-center justify-between">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary/10 border border-secondary/30 text-secondary text-xs font-label">
+<span class="material-symbols-outlined text-xs" data-icon="description">description</span>
+                [Slide 4]
+              </span>
+<span class="text-xs font-label text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-sm" data-icon="flip">flip</span>
+                Click to flip
+              </span>
+</div>
+<div class="my-auto py-4 text-center">
+<p class="text-lg sm:text-xl font-headline font-semibold text-on-surface leading-relaxed">
+                Why do we scale the dot product of Queries and Keys by <span class="font-label text-primary">1 / √d_k</span> in Scaled Dot-Product Attention?
+              </p>
+</div>
+<div class="flex items-center justify-between pt-2 border-t border-outline-variant/20">
+<button class="inline-flex items-center gap-1.5 text-xs font-headline font-medium text-primary hover:text-primary-fixed transition-colors" id="hint-toggle-btn" onclick="event.stopPropagation(); toggleHint();" type="button">
+<span class="material-symbols-outlined text-base" data-icon="lightbulb">lightbulb</span>
+<span id="hint-btn-text">Show Hint</span>
+</button>
+<span class="text-xs font-label text-on-surface-variant">Front • Prompt</span>
+</div>
+</div>
+<!-- Back Face -->
+<div class="absolute inset-0 backface-hidden rotate-y-180 rounded-2xl bg-surface-container-high border border-primary/40 p-6 sm:p-8 flex flex-col justify-between shadow-lg">
+<div class="flex items-center justify-between">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-tertiary/10 border border-tertiary/30 text-tertiary text-xs font-label">
+<span class="material-symbols-outlined text-xs" data-icon="verified">verified</span>
+                Verified Grounding [Slide 4]
+              </span>
+<span class="text-xs font-label text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-sm" data-icon="flip">flip</span>
+                Click to flip back
+              </span>
+</div>
+<div class="my-auto py-4 text-center space-y-2">
+<p class="text-sm sm:text-base font-body text-on-surface leading-relaxed">
+                For large <span class="font-label text-secondary">d_k</span>, dot products grow large in magnitude, pushing the <span class="font-label text-primary">softmax</span> function into regions with extremely small gradients. Scaling by <span class="font-label text-primary">1 / √d_k</span> keeps variance at 1 and stabilizes gradient flow.
+              </p>
+</div>
+<div class="flex items-center justify-end pt-2 border-t border-outline-variant/20">
+<span class="text-xs font-label text-on-surface-variant">Back • Answer</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Subtle Hint Drawer -->
+<div class="hidden max-w-2xl mx-auto mt-3 px-4 py-2.5 rounded-xl bg-surface-container-lowest border border-primary/25 text-xs sm:text-sm text-on-surface-variant flex items-center gap-2.5" id="hint-box">
+<span class="material-symbols-outlined text-primary text-base shrink-0" data-icon="tips_and_updates">tips_and_updates</span>
+<span>Think about what happens to the variance of the dot product as dimensionality <span class="font-label text-on-surface">d_k</span> increases, and how that affects <span class="font-label text-on-surface">softmax</span> saturation.</span>
+</div>
+<!-- Confidence Rating & Export Controls -->
+<div class="max-w-2xl mx-auto mt-6 pt-5 border-t border-outline-variant/20 flex flex-col sm:flex-row items-center justify-between gap-4">
+<div class="flex items-center gap-2.5 w-full sm:w-auto justify-center">
+<button class="flex-1 sm:flex-none px-4 py-2 rounded-xl bg-error-container/20 border border-error/30 text-error text-xs sm:text-sm font-headline font-semibold hover:bg-error-container/30 transition-colors active:scale-95" onclick="rateCard('Again')" type="button">
+            Again
+          </button>
+<button class="flex-1 sm:flex-none px-4 py-2 rounded-xl bg-primary-container/20 border border-primary/40 text-primary text-xs sm:text-sm font-headline font-semibold hover:bg-primary-container/30 transition-colors active:scale-95" onclick="rateCard('Good')" type="button">
+            Good
+          </button>
+<button class="flex-1 sm:flex-none px-4 py-2 rounded-xl bg-tertiary-container/20 border border-tertiary/40 text-tertiary text-xs sm:text-sm font-headline font-semibold hover:bg-tertiary-container/30 transition-colors active:scale-95" onclick="rateCard('Easy')" type="button">
+            Easy
+          </button>
+</div>
+<button class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-surface-container-high border border-outline-variant/40 text-on-surface text-xs font-label hover:bg-surface-bright transition-colors active:scale-95" onclick="exportAnki()" type="button">
+<span class="material-symbols-outlined text-base text-secondary" data-icon="download">download</span>
+<span>Export Anki CSV</span>
+</button>
+</div>
+</section>
+<!-- MODULE 2: Lower Half — Diagnostic MCQ Quiz Card -->
+<section aria-labelledby="mcq-section-title" class="rounded-2xl bg-surface-container-low border border-outline-variant/30 p-5 sm:p-7 shadow-xl">
+<!-- Quiz Header & Difficulty Selector -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+<div class="flex items-center gap-2.5">
+<span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-primary-container/15 text-primary">
+<span class="material-symbols-outlined text-lg" data-icon="quiz">quiz</span>
+</span>
+<div>
+<h2 class="text-base font-headline font-bold text-on-surface" id="mcq-section-title">Diagnostic MCQ Quiz</h2>
+<p class="text-xs font-label text-on-surface-variant">Question 2 of 5 • Grounded in Lecture 04</p>
+</div>
+</div>
+<!-- Difficulty Selector -->
+<div aria-label="Difficulty selector" class="inline-flex items-center p-1 rounded-xl bg-surface-container-lowest border border-outline-variant/30 self-start sm:self-auto" role="group">
+<button class="diff-btn px-3 py-1 rounded-lg text-xs font-label text-on-surface-variant hover:text-on-surface transition-colors" onclick="setDifficulty(this)" type="button">Easy</button>
+<button class="diff-btn px-3 py-1 rounded-lg text-xs font-label bg-primary-container/25 text-primary font-semibold" onclick="setDifficulty(this)" type="button">Medium</button>
+<button class="diff-btn px-3 py-1 rounded-lg text-xs font-label text-on-surface-variant hover:text-on-surface transition-colors" onclick="setDifficulty(this)" type="button">Hard</button>
+</div>
+</div>
+<!-- Question Stem -->
+<div class="mb-6">
+<p class="text-base sm:text-lg font-headline font-semibold text-on-surface leading-relaxed">
+          In Multi-Head Self-Attention, what is the primary architectural advantage of projecting <span class="font-label text-secondary">Q, K, V</span> into <span class="font-label text-primary">h</span> lower-dimensional subspaces rather than computing a single full-dimensional attention function?
+        </p>
+</div>
+<!-- 4 Answer Option Cards -->
+<div class="grid grid-cols-1 gap-3 mb-6">
+<!-- Option A (Incorrect Selected State) -->
+<div class="rounded-xl bg-error-container/15 border border-error/50 p-4 transition-all">
+<div class="flex items-start justify-between gap-3">
+<div class="flex items-start gap-3">
+<span class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-error/20 text-error font-label text-xs font-semibold shrink-0 mt-0.5">A</span>
+<p class="text-sm font-body text-on-surface">It eliminates the need for positional encodings because each head implicitly tracks token order.</p>
+</div>
+<span class="material-symbols-outlined text-error text-lg shrink-0" data-icon="cancel">cancel</span>
+</div>
+<div class="mt-2.5 pl-9 text-xs text-error/90 font-body leading-relaxed">
+<span class="font-label font-semibold">Incorrect:</span> Self-attention is permutation-equivariant regardless of head count; positional encodings are still required to inject sequence order.
+          </div>
+</div>
+<!-- Option B (Correct Selected State) -->
+<div class="rounded-xl bg-tertiary-container/15 border border-tertiary/60 p-4 transition-all">
+<div class="flex items-start justify-between gap-3">
+<div class="flex items-start gap-3">
+<span class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-tertiary/20 text-tertiary font-label text-xs font-semibold shrink-0 mt-0.5">B</span>
+<p class="text-sm font-body text-on-surface font-medium">It allows the model to jointly attend to information from different representation subspaces at different positions.</p>
+</div>
+<span class="material-symbols-outlined text-tertiary text-lg shrink-0" data-icon="check_circle">check_circle</span>
+</div>
+<div class="mt-2.5 pl-9 text-xs text-tertiary/90 font-body leading-relaxed">
+<span class="font-label font-semibold">Correct [Slide 7]:</span> Multiple heads let the model capture distinct syntactic and semantic relationships simultaneously without averaging them out.
+          </div>
+</div>
+<!-- Option C (Distractor) -->
+<div class="rounded-xl bg-surface-container border border-outline-variant/30 p-4">
+<div class="flex items-start gap-3">
+<span class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-surface-container-high text-on-surface-variant font-label text-xs font-semibold shrink-0 mt-0.5">C</span>
+<p class="text-sm font-body text-on-surface-variant">It reduces the asymptotic time complexity of self-attention from O(n²) to O(n log n).</p>
+</div>
+<div class="mt-2 pl-9 text-xs text-on-surface-variant/80 font-body leading-relaxed">
+<span class="font-label font-semibold text-on-surface-variant">Rationale:</span> Multi-head attention still computes pairwise token interactions per head, keeping sequence-length complexity at <span class="font-label">O(n²)</span>.
+          </div>
+</div>
+<!-- Option D (Distractor) -->
+<div class="rounded-xl bg-surface-container border border-outline-variant/30 p-4">
+<div class="flex items-start gap-3">
+<span class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-surface-container-high text-on-surface-variant font-label text-xs font-semibold shrink-0 mt-0.5">D</span>
+<p class="text-sm font-body text-on-surface-variant">It replaces residual connections and LayerNorm inside the encoder block.</p>
+</div>
+<div class="mt-2 pl-9 text-xs text-on-surface-variant/80 font-body leading-relaxed">
+<span class="font-label font-semibold text-on-surface-variant">Rationale:</span> Residual connections and LayerNorm remain essential around both the multi-head attention and feed-forward sublayers.
+          </div>
+</div>
+</div>
+<!-- Quiz Footer Action -->
+<div class="pt-4 border-t border-outline-variant/20 flex flex-col sm:flex-row items-center justify-between gap-3">
+<span class="text-xs font-label text-on-surface-variant">1 missed question flagged for spaced repetition</span>
+<button class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary-container text-on-primary-container font-headline font-semibold text-xs sm:text-sm hover:opacity-90 transition-opacity active:scale-95" type="button">
+<span class="material-symbols-outlined text-base" data-icon="replay">replay</span>
+<span>Retry Missed Questions</span>
+</button>
+</div>
+</section>
+</main>
+<!-- Footer -->
+<footer class="w-full bg-surface-container-lowest dark:bg-surface-container-lowest border-t border-outline-variant/30 dark:border-outline-variant/30 mt-auto">
+<div class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+<p class="font-body text-sm text-on-surface-variant dark:text-on-surface-variant">© 2025 Learnloop. Obsidian Academic Studio.</p>
+<div class="flex items-center gap-6">
+<a class="font-label text-xs text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface transition-colors" href="#">Privacy</a>
+<a class="font-label text-xs text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface transition-colors" href="#">Terms</a>
+<a class="font-label text-xs text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface transition-colors" href="#">Documentation</a>
+</div>
+</div>
+</footer>
+<script>
+    function toggleFlashcard() {
+      const inner = document.getElementById('flashcard-inner');
+      inner.classList.toggle('rotate-y-180');
+    }
+
+    function toggleHint() {
+      const hintBox = document.getElementById('hint-box');
+      const hintBtnText = document.getElementById('hint-btn-text');
+      const isHidden = hintBox.classList.contains('hidden');
+      hintBox.classList.toggle('hidden');
+      hintBtnText.textContent = isHidden ? 'Hide Hint' : 'Show Hint';
+    }
+
+    function rateCard(rating) {
+      const bar = document.getElementById('mastery-bar');
+      const label = document.getElementById('mastery-label');
+      let current = parseInt(bar.style.width, 10) || 62;
+      if (rating === 'Easy') current = Math.min(100, current + 8);
+      if (rating === 'Good') current = Math.min(100, current + 4);
+      if (rating === 'Again') current = Math.max(10, current - 5);
+      bar.style.width = current + '%';
+      label.textContent = current + '% Mastered';
+    }
+
+    function setDifficulty(btn) {
+      document.querySelectorAll('.diff-btn').forEach(b => {
+        b.classList.remove('bg-primary-container/25', 'text-primary', 'font-semibold');
+        b.classList.add('text-on-surface-variant');
+      });
+      btn.classList.remove('text-on-surface-variant');
+      btn.classList.add('bg-primary-container/25', 'text-primary', 'font-semibold');
+    }
+
+    function exportAnki() {
+      const csv = 'Front,Back,Source\n"Why scale QK^T by 1/sqrt(d_k)?","Prevents softmax saturation and vanishing gradients for large d_k.","[Slide 4]"';
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'learnloop-transformer-flashcards.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+    });
+  </script>
+</body></html>

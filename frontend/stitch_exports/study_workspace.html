@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Learnloop — Transformer Architecture &amp; Self-Attention</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-tint": "#c0c1ff",
+            "primary-container": "#8083ff",
+            "inverse-primary": "#494bd6",
+            "surface-variant": "#31353f",
+            "inverse-on-surface": "#2c303a",
+            "on-secondary-fixed-variant": "#004e5c",
+            "on-primary-container": "#0d0096",
+            "outline": "#908fa0",
+            "on-secondary-container": "#00424e",
+            "tertiary-fixed": "#6ffbbe",
+            "secondary-container": "#03b5d3",
+            "outline-variant": "#464554",
+            "tertiary": "#4edea3",
+            "secondary-fixed": "#acedff",
+            "primary-fixed-dim": "#c0c1ff",
+            "secondary-fixed-dim": "#4cd7f6",
+            "secondary": "#4cd7f6",
+            "on-tertiary-container": "#000703",
+            "on-primary-fixed": "#07006c",
+            "primary-fixed": "#e1e0ff",
+            "tertiary-fixed-dim": "#4edea3",
+            "error": "#ffb4ab",
+            "surface": "#0f131c",
+            "on-secondary": "#003640",
+            "error-container": "#93000a",
+            "on-primary-fixed-variant": "#2f2ebe",
+            "surface-container": "#1c1f29",
+            "on-error-container": "#ffdad6",
+            "on-tertiary-fixed-variant": "#005236",
+            "surface-container-lowest": "#0a0e17",
+            "surface-dim": "#0f131c",
+            "primary": "#c0c1ff",
+            "surface-container-high": "#262a34",
+            "inverse-surface": "#dfe2ef",
+            "on-tertiary": "#003824",
+            "surface-bright": "#353943",
+            "on-secondary-fixed": "#001f26",
+            "on-background": "#dfe2ef",
+            "on-error": "#690005",
+            "on-primary": "#1000a9",
+            "tertiary-container": "#00885d",
+            "on-surface-variant": "#c7c4d7",
+            "surface-container-highest": "#31353f",
+            "on-tertiary-fixed": "#002113",
+            "background": "#0f131c",
+            "on-surface": "#dfe2ef",
+            "surface-container-low": "#181b25"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": [
+              "Geist"
+            ],
+            "display": [
+              "Geist"
+            ],
+            "body": [
+              "Geist"
+            ],
+            "label": [
+              "JetBrains Mono"
+            ]
+          },
+          "fontSize": {}
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+    }
+    /* Custom subtle scrollbars for Obsidian Academic Studio */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(144, 143, 160, 0.25);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(144, 143, 160, 0.45);
+    }
+  </style>
+</head>
+<body class="bg-surface-container-lowest text-on-surface font-body antialiased selection:bg-primary-container/30 selection:text-primary overflow-hidden h-screen flex flex-col">
+<!-- Top Header -->
+<header class="sticky top-0 z-50 w-full h-16 px-4 sm:px-6 flex items-center justify-between bg-surface-container-lowest/80 dark:bg-surface-container-lowest/80 backdrop-blur-md border-b border-outline-variant/30 dark:border-outline-variant/30 shrink-0">
+<!-- Left: Brand + Study Set Title -->
+<div class="flex items-center gap-3 min-w-0">
+<a class="flex items-center gap-2.5 group shrink-0" href="#">
+<div class="w-8 h-8 rounded-lg bg-primary-container/20 border border-primary/30 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]">neurology</span>
+</div>
+<span class="text-xl font-headline font-bold tracking-tight text-on-surface dark:text-on-surface">Learnloop</span>
+</a>
+<span class="text-outline-variant select-none hidden sm:inline">/</span>
+<div class="hidden sm:flex items-center gap-2 min-w-0">
+<h1 class="text-sm font-headline font-semibold text-on-surface truncate">Transformer Architecture &amp; Self-Attention</h1>
+</div>
+</div>
+<!-- Right: Status Pill, Guest Sync, Export Markdown -->
+<div class="flex items-center gap-2.5 shrink-0">
+<!-- Backend Status Pill -->
+<div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-container border border-outline-variant/30 text-xs font-label text-on-surface-variant">
+<span class="relative flex h-2 w-2">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-tertiary opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2 w-2 bg-tertiary"></span>
+</span>
+<span>AI Engine Ready</span>
+</div>
+<!-- Guest Sync Badge -->
+<div class="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-container-high/60 border border-outline-variant/30 text-xs font-label text-on-surface-variant">
+<span class="material-symbols-outlined text-[15px] text-secondary">cloud_done</span>
+<span>Guest Sync</span>
+</div>
+<!-- Export Markdown Button -->
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-container text-on-primary-container hover:bg-primary transition-colors text-xs font-headline font-semibold active:scale-95 transition-transform duration-150" id="export-md-btn" type="button">
+<span class="material-symbols-outlined text-[16px]">download</span>
+<span>Export Markdown</span>
+</button>
+</div>
+</header>
+<!-- 3-Pane NotebookLM-style Workspace -->
+<div class="flex-1 flex overflow-hidden">
+<!-- Left Sources Rail (280px fixed width) -->
+<aside class="w-[280px] shrink-0 bg-surface-container-low border-r border-outline-variant/30 flex flex-col justify-between overflow-hidden">
+<div class="p-4 flex-1 overflow-y-auto">
+<!-- Section Header -->
+<div class="flex items-center justify-between mb-3">
+<div class="flex items-center gap-2">
+<span class="text-xs font-label uppercase tracking-wider text-on-surface-variant font-semibold">Sources</span>
+<span class="px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface text-[11px] font-label">2</span>
+</div>
+<button class="p-1 rounded hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors" title="Filter sources" type="button">
+<span class="material-symbols-outlined text-[16px]">tune</span>
+</button>
+</div>
+<!-- Ingested Source Cards -->
+<div class="space-y-2.5">
+<!-- Source 1: YouTube -->
+<div class="group p-3 rounded-xl bg-surface-container border border-outline-variant/30 hover:border-secondary/50 transition-all cursor-pointer" id="source-card-1">
+<div class="flex items-start justify-between gap-2 mb-2">
+<div class="flex items-center gap-2 text-secondary">
+<span class="material-symbols-outlined text-[18px]">smart_display</span>
+<span class="text-[11px] font-label uppercase tracking-wide">Video</span>
+</div>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-tertiary-container/30 text-tertiary text-[10px] font-label border border-tertiary/20">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+                Ready
+              </span>
+</div>
+<p class="text-xs font-headline font-medium text-on-surface leading-snug group-hover:text-primary transition-colors">
+              Stanford CS224N YouTube 14:20
+            </p>
+<div class="mt-2 flex items-center gap-2 text-[11px] font-label text-on-surface-variant">
+<span>[1]</span>
+<span>·</span>
+<span>Transcript indexed</span>
+</div>
+</div>
+<!-- Source 2: Slides -->
+<div class="group p-3 rounded-xl bg-surface-container border border-outline-variant/30 hover:border-secondary/50 transition-all cursor-pointer" id="source-card-2">
+<div class="flex items-start justify-between gap-2 mb-2">
+<div class="flex items-center gap-2 text-primary">
+<span class="material-symbols-outlined text-[18px]">slideshow</span>
+<span class="text-[11px] font-label uppercase tracking-wide">Slides</span>
+</div>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-tertiary-container/30 text-tertiary text-[10px] font-label border border-tertiary/20">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+                Ready
+              </span>
+</div>
+<p class="text-xs font-headline font-medium text-on-surface leading-snug break-all group-hover:text-primary transition-colors">
+              Lecture_08_Transformer_Slides.pptx · 12 slides
+            </p>
+<div class="mt-2 flex items-center gap-2 text-[11px] font-label text-on-surface-variant">
+<span>[2]</span>
+<span>·</span>
+<span>12 slides parsed</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Bottom '+ Add Source' Button -->
+<div class="p-4 border-t border-outline-variant/30 bg-surface-container-low">
+<button class="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-surface-container-high hover:bg-surface-bright border border-outline-variant/40 text-on-surface text-xs font-headline font-semibold transition-colors active:scale-95 transition-transform duration-150" id="add-source-btn" type="button">
+<span class="material-symbols-outlined text-[18px] text-primary">add</span>
+<span>+ Add Source</span>
+</button>
+</div>
+</aside>
+<!-- Center Study Canvas (Flexible width) -->
+<main class="flex-1 bg-surface-container-lowest flex flex-col overflow-hidden">
+<!-- Top Tab Bar: Notes (active), Flashcards, MCQ Quiz -->
+<div class="px-6 pt-3 border-b border-outline-variant/30 flex items-center justify-between bg-surface-container-lowest shrink-0">
+<div class="flex items-center gap-6" role="tablist">
+<button class="tab-btn pb-3 text-sm font-headline font-semibold text-primary border-b-2 border-primary flex items-center gap-2 transition-colors" data-tab="notes" type="button">
+<span class="material-symbols-outlined text-[18px]">description</span>
+<span>Notes</span>
+</button>
+<button class="tab-btn pb-3 text-sm font-headline font-medium text-on-surface-variant hover:text-on-surface border-b-2 border-transparent flex items-center gap-2 transition-colors" data-tab="flashcards" type="button">
+<span class="material-symbols-outlined text-[18px]">style</span>
+<span>Flashcards</span>
+</button>
+<button class="tab-btn pb-3 text-sm font-headline font-medium text-on-surface-variant hover:text-on-surface border-b-2 border-transparent flex items-center gap-2 transition-colors" data-tab="quiz" type="button">
+<span class="material-symbols-outlined text-[18px]">quiz</span>
+<span>MCQ Quiz</span>
+</button>
+</div>
+<div class="hidden lg:flex items-center gap-2 pb-2 text-xs font-label text-on-surface-variant">
+<span class="material-symbols-outlined text-[15px] text-tertiary">verified</span>
+<span>Grounded in 2 sources</span>
+</div>
+</div>
+<!-- Scrollable Canvas Content -->
+<div class="flex-1 overflow-y-auto px-6 sm:px-10 py-6">
+<div class="max-w-3xl mx-auto">
+<!-- Mode Pills Row -->
+<div class="flex flex-wrap items-center gap-2 mb-8" id="mode-pills-row">
+<button class="mode-pill px-3.5 py-1.5 rounded-full text-xs font-headline font-medium bg-surface-container text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high border border-outline-variant/30 transition-colors" data-mode="summary" type="button">
+              Executive Summary
+            </button>
+<button class="mode-pill px-3.5 py-1.5 rounded-full text-xs font-headline font-semibold bg-primary-container/20 text-primary border border-primary/40 transition-colors" data-mode="outline" type="button">
+              Structured Outline
+            </button>
+<button class="mode-pill px-3.5 py-1.5 rounded-full text-xs font-headline font-medium bg-surface-container text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high border border-outline-variant/30 transition-colors" data-mode="concepts" type="button">
+              Key Concepts
+            </button>
+<button class="mode-pill px-3.5 py-1.5 rounded-full text-xs font-headline font-medium bg-surface-container text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high border border-outline-variant/30 transition-colors" data-mode="eli5" type="button">
+              ELI5 Cheat Sheet
+            </button>
+</div>
+<!-- NOTES TAB CONTENT -->
+<div class="space-y-8" id="tab-notes">
+<!-- Document Header -->
+<div class="border-b border-outline-variant/30 pb-5">
+<div class="flex items-center gap-2 text-xs font-label text-secondary mb-2">
+<span>CS224N</span>
+<span>·</span>
+<span>STUDY GUIDE</span>
+</div>
+<h2 class="text-2xl sm:text-3xl font-headline font-bold tracking-tight text-on-surface">
+                Transformer Architecture &amp; Self-Attention
+              </h2>
+<p class="mt-2 text-sm text-on-surface-variant leading-relaxed">
+                A structured synthesis of attention mechanisms, multi-head projections, and positional encodings derived from Stanford CS224N lecture materials.
+              </p>
+</div>
+<!-- Section 01 -->
+<section class="space-y-3">
+<h3 class="text-lg font-headline font-bold text-on-surface flex items-center gap-2.5">
+<span class="font-label text-sm text-primary">01 ·</span>
+<span>Scaled Dot-Product Attention</span>
+</h3>
+<p class="text-sm sm:text-[15px] text-on-surface/90 leading-relaxed">
+                Self-attention computes a weighted representation of a sequence by relating every token to every other token in parallel, eliminating the sequential bottleneck of recurrent networks
+                <button class="cite-badge inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded bg-secondary-container/20 text-secondary border border-secondary/30 font-label text-[11px] hover:bg-secondary-container/40 transition-colors" data-cite="1" type="button">[1]</button>.
+                Each input embedding is linearly projected into three vectors: <strong class="text-on-surface font-semibold">Query (Q)</strong>, <strong class="text-on-surface font-semibold">Key (K)</strong>, and <strong class="text-on-surface font-semibold">Value (V)</strong>.
+              </p>
+<div class="p-4 rounded-xl bg-surface-container border border-outline-variant/30 font-label text-xs sm:text-sm text-on-surface overflow-x-auto">
+                Attention(Q, K, V) = softmax( (Q · Kᵀ) / √d_k ) · V
+              </div>
+<p class="text-sm sm:text-[15px] text-on-surface/90 leading-relaxed">
+                Dividing by <code class="font-label text-xs px-1.5 py-0.5 rounded bg-surface-container text-secondary">√d_k</code> prevents dot-product magnitudes from growing too large in high dimensions, which would otherwise push the softmax function into regions with vanishingly small gradients
+                <button class="cite-badge inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded bg-secondary-container/20 text-secondary border border-secondary/30 font-label text-[11px] hover:bg-secondary-container/40 transition-colors" data-cite="2" type="button">[2]</button>.
+              </p>
+</section>
+<!-- Section 02 -->
+<section class="space-y-3">
+<h3 class="text-lg font-headline font-bold text-on-surface flex items-center gap-2.5">
+<span class="font-label text-sm text-primary">02 ·</span>
+<span>Multi-Head Projection</span>
+</h3>
+<p class="text-sm sm:text-[15px] text-on-surface/90 leading-relaxed">
+                Rather than performing a single attention function with <code class="font-label text-xs px-1.5 py-0.5 rounded bg-surface-container text-secondary">d_model</code>-dimensional keys, values, and queries, Multi-Head Attention linearly projects Q, K, and V <code class="font-label text-xs px-1.5 py-0.5 rounded bg-surface-container text-secondary">h</code> times with different learned projections
+                <button class="cite-badge inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded bg-secondary-container/20 text-secondary border border-secondary/30 font-label text-[11px] hover:bg-secondary-container/40 transition-colors" data-cite="2" type="button">[2]</button>.
+              </p>
+<ul class="space-y-2 pl-4 text-sm sm:text-[15px] text-on-surface/90 list-disc marker:text-primary">
+<li>Allows the model to jointly attend to information from different representation subspaces at different positions.</li>
+<li>Outputs from all <code class="font-label text-xs px-1 py-0.5 rounded bg-surface-container text-secondary">h</code> heads are concatenated and projected once more via <code class="font-label text-xs px-1 py-0.5 rounded bg-surface-container text-secondary">W^O</code> <button class="cite-badge inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded bg-secondary-container/20 text-secondary border border-secondary/30 font-label text-[11px] hover:bg-secondary-container/40 transition-colors" data-cite="1" type="button">[1]</button>.</li>
+</ul>
+</section>
+<!-- Section 03 -->
+<section class="space-y-3">
+<h3 class="text-lg font-headline font-bold text-on-surface flex items-center gap-2.5">
+<span class="font-label text-sm text-primary">03 ·</span>
+<span>Positional Encoding</span>
+</h3>
+<p class="text-sm sm:text-[15px] text-on-surface/90 leading-relaxed">
+                Because self-attention is permutation-equivariant and contains no recurrence or convolution, the Transformer injects token order information using sinusoidal positional encodings added directly to the input embeddings
+                <button class="cite-badge inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded bg-secondary-container/20 text-secondary border border-secondary/30 font-label text-[11px] hover:bg-secondary-container/40 transition-colors" data-cite="1" type="button">[1]</button>
+<button class="cite-badge inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded bg-secondary-container/20 text-secondary border border-secondary/30 font-label text-[11px] hover:bg-secondary-container/40 transition-colors" data-cite="2" type="button">[2]</button>.
+              </p>
+</section>
+<!-- Highlighted 'Exam Takeaways' Card -->
+<div class="p-5 rounded-xl bg-surface-container border border-primary/30 shadow-sm">
+<div class="flex items-center gap-2 mb-3">
+<span class="material-symbols-outlined text-[20px] text-tertiary">verified_user</span>
+<h4 class="text-sm font-headline font-bold uppercase tracking-wider text-tertiary">Exam Takeaways</h4>
+</div>
+<ul class="space-y-2.5 text-sm text-on-surface/90">
+<li class="flex items-start gap-2.5">
+<span class="font-label text-xs text-primary mt-0.5">01</span>
+<span>Self-attention complexity is <code class="font-label text-xs text-secondary">O(n² · d)</code> per layer, making it faster than RNNs for short-to-medium sequences but quadratic in sequence length <code class="font-label text-xs text-secondary">n</code>.</span>
+</li>
+<li class="flex items-start gap-2.5">
+<span class="font-label text-xs text-primary mt-0.5">02</span>
+<span>Causal masking in the decoder sets future positions to <code class="font-label text-xs text-secondary">-∞</code> before softmax so predictions at position <code class="font-label text-xs text-secondary">i</code> only depend on known outputs <code class="font-label text-xs text-secondary">&lt; i</code>.</span>
+</li>
+<li class="flex items-start gap-2.5">
+<span class="font-label text-xs text-primary mt-0.5">03</span>
+<span>Residual connections + LayerNorm stabilize gradient flow across deep encoder/decoder stacks.</span>
+</li>
+</ul>
+</div>
+</div>
+<!-- FLASHCARDS TAB CONTENT (Hidden by default) -->
+<div class="hidden space-y-6" id="tab-flashcards">
+<div class="flex items-center justify-between">
+<h2 class="text-xl font-headline font-bold text-on-surface">Active Recall Flashcards</h2>
+<span class="text-xs font-label text-on-surface-variant">3 Cards · Grounded</span>
+</div>
+<div class="grid gap-4">
+<div class="p-6 rounded-xl bg-surface-container border border-outline-variant/30">
+<div class="text-xs font-label text-secondary mb-2">CARD 01 · SCALED DOT-PRODUCT</div>
+<p class="text-base font-headline font-semibold text-on-surface mb-3">Why do we divide QKᵀ by √d_k?</p>
+<p class="text-sm text-on-surface-variant">To prevent large dot-product values from pushing the softmax function into regions with extremely small gradients.</p>
+</div>
+<div class="p-6 rounded-xl bg-surface-container border border-outline-variant/30">
+<div class="text-xs font-label text-secondary mb-2">CARD 02 · MULTI-HEAD</div>
+<p class="text-base font-headline font-semibold text-on-surface mb-3">What is the key advantage of Multi-Head Attention over single-head attention?</p>
+<p class="text-sm text-on-surface-variant">It enables the model to jointly attend to information from different representation subspaces at different positions.</p>
+</div>
+</div>
+</div>
+<!-- MCQ QUIZ TAB CONTENT (Hidden by default) -->
+<div class="hidden space-y-6" id="tab-quiz">
+<div class="flex items-center justify-between">
+<h2 class="text-xl font-headline font-bold text-on-surface">Practice MCQ Quiz</h2>
+<span class="text-xs font-label text-tertiary">Instant Feedback</span>
+</div>
+<div class="p-6 rounded-xl bg-surface-container border border-outline-variant/30 space-y-4">
+<p class="text-sm font-headline font-semibold text-on-surface">1. Which operation in the Transformer decoder prevents tokens from attending to future positions?</p>
+<div class="space-y-2">
+<button class="w-full text-left px-4 py-2.5 rounded-lg bg-surface-container-high hover:bg-primary-container/20 border border-outline-variant/30 text-sm text-on-surface transition-colors" type="button">A. Layer Normalization</button>
+<button class="w-full text-left px-4 py-2.5 rounded-lg bg-tertiary-container/20 border border-tertiary/40 text-sm text-tertiary font-medium" type="button">B. Causal (Look-ahead) Masking</button>
+<button class="w-full text-left px-4 py-2.5 rounded-lg bg-surface-container-high hover:bg-primary-container/20 border border-outline-variant/30 text-sm text-on-surface transition-colors" type="button">C. Sinusoidal Positional Encoding</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- Right AI Tutor Chat Drawer (360px fixed width) -->
+<aside class="w-[360px] shrink-0 bg-surface-container-low border-l border-outline-variant/30 flex flex-col overflow-hidden">
+<!-- Header -->
+<div class="p-4 border-b border-outline-variant/30 space-y-3 shrink-0">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[20px] text-primary">auto_awesome</span>
+<h2 class="text-sm font-headline font-bold text-on-surface">AI Tutor</h2>
+</div>
+<span class="text-[11px] font-label text-tertiary">Streaming</span>
+</div>
+<!-- Two Visible Toggle Switches -->
+<div class="space-y-2 pt-1">
+<label class="flex items-center justify-between cursor-pointer group">
+<span class="text-xs font-headline text-on-surface-variant group-hover:text-on-surface transition-colors">Allow General Knowledge</span>
+<input class="sr-only peer" type="checkbox"/>
+<div class="w-9 h-5 bg-surface-container-highest rounded-full peer peer-checked:bg-primary-container relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-on-surface after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
+</label>
+<label class="flex items-center justify-between cursor-pointer group">
+<span class="text-xs font-headline text-on-surface-variant group-hover:text-on-surface transition-colors">Socratic Tutor Mode</span>
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-9 h-5 bg-surface-container-highest rounded-full peer peer-checked:bg-secondary-container relative transition-colors after:content-[''] after:top-0.5 after:left-0.5 after:bg-on-surface after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
+</label>
+</div>
+</div>
+<!-- Streaming Q&A Conversation -->
+<div class="flex-1 overflow-y-auto p-4 space-y-4" id="chat-messages">
+<!-- User Question -->
+<div class="flex justify-end">
+<div class="max-w-[85%] px-3.5 py-2.5 rounded-2xl rounded-tr-sm bg-primary-container/25 border border-primary/30 text-xs sm:text-sm text-on-surface leading-relaxed">
+            Why does the Transformer scale dot products by √d_k instead of just using raw dot products?
+          </div>
+</div>
+<!-- AI Tutor Response with inline cyan monospace [1] citation pills -->
+<div class="flex justify-start">
+<div class="max-w-[92%] px-3.5 py-3 rounded-2xl rounded-tl-sm bg-surface-container border border-outline-variant/30 text-xs sm:text-sm text-on-surface/90 leading-relaxed space-y-2">
+<p>
+              When <code class="font-label text-xs text-secondary">d_k</code> is large, the dot products <code class="font-label text-xs text-secondary">Q · Kᵀ</code> grow large in magnitude, pushing the softmax function into regions where it has extremely small gradients
+              <button class="cite-badge inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded bg-secondary-container/20 text-secondary border border-secondary/30 font-label text-[11px]" data-cite="1" type="button">[1]</button>.
+            </p>
+<p>
+              Scaling by <code class="font-label text-xs text-secondary">1 / √d_k</code> keeps the variance of the dot products at <code class="font-label text-xs text-secondary">1</code>, ensuring stable gradient flow during backpropagation.
+            </p>
+<p class="text-secondary text-xs font-medium pt-1">
+              Socratic check: What do you think happens to the attention weights if √d_k is omitted?
+            </p>
+</div>
+</div>
+</div>
+<!-- Chat Input Bar -->
+<form class="p-3 border-t border-outline-variant/30 bg-surface-container-low shrink-0" id="chat-form">
+<div class="flex items-center gap-2 bg-surface-container border border-outline-variant/40 focus-within:border-primary/60 rounded-xl px-3 py-2 transition-colors">
+<input class="flex-1 bg-transparent border-0 focus:ring-0 text-xs sm:text-sm text-on-surface placeholder:text-on-surface-variant p-0" id="chat-input" placeholder="Ask about Transformers..." type="text"/>
+<button aria-label="Send message" class="p-1.5 rounded-lg bg-primary-container text-on-primary-container hover:bg-primary transition-colors active:scale-95 transition-transform duration-150 flex items-center justify-center" type="submit">
+<span class="material-symbols-outlined text-[18px]">send</span>
+</button>
+</div>
+</form>
+</aside>
+</div>
+<!-- Minimal Vanilla JS for Interactive Tabs, Mode Pills, Citations, and Chat -->
+<script>
+    // Tab switching
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const tabPanels = {
+      notes: document.getElementById('tab-notes'),
+      flashcards: document.getElementById('tab-flashcards'),
+      quiz: document.getElementById('tab-quiz')
+    };
+
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-tab');
+        tabBtns.forEach(b => {
+          b.classList.remove('text-primary', 'border-primary', 'font-semibold');
+          b.classList.add('text-on-surface-variant', 'border-transparent', 'font-medium');
+        });
+        btn.classList.add('text-primary', 'border-primary', 'font-semibold');
+        btn.classList.remove('text-on-surface-variant', 'border-transparent', 'font-medium');
+
+        Object.keys(tabPanels).forEach(key => {
+          tabPanels[key].classList.toggle('hidden', key !== target);
+        });
+      });
+    });
+
+    // Mode pills switching
+    const modePills = document.querySelectorAll('.mode-pill');
+    modePills.forEach(pill => {
+      pill.addEventListener('click', () => {
+        modePills.forEach(p => {
+          p.classList.remove('bg-primary-container/20', 'text-primary', 'border-primary/40', 'font-semibold');
+          p.classList.add('bg-surface-container', 'text-on-surface-variant', 'border-outline-variant/30', 'font-medium');
+        });
+        pill.classList.add('bg-primary-container/20', 'text-primary', 'border-primary/40', 'font-semibold');
+        pill.classList.remove('bg-surface-container', 'text-on-surface-variant', 'border-outline-variant/30', 'font-medium');
+      });
+    });
+
+    // Citation click highlights corresponding source card
+    document.querySelectorAll('.cite-badge').forEach(badge => {
+      badge.addEventListener('click', () => {
+        const id = badge.getAttribute('data-cite');
+        const card = document.getElementById(`source-card-${id}`);
+        if (card) {
+          card.classList.add('ring-2', 'ring-secondary');
+          setTimeout(() => card.classList.remove('ring-2', 'ring-secondary'), 1200);
+        }
+      });
+    });
+
+    // Chat form submission
+    const chatForm = document.getElementById('chat-form');
+    const chatInput = document.getElementById('chat-input');
+    const chatMessages = document.getElementById('chat-messages');
+
+    chatForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = chatInput.value.trim();
+      if (!text) return;
+
+      const userBubble = document.createElement('div');
+      userBubble.className = 'flex justify-end';
+      userBubble.innerHTML = `<div class="max-w-[85%] px-3.5 py-2.5 rounded-2xl rounded-tr-sm bg-primary-container/25 border border-primary/30 text-xs sm:text-sm text-on-surface leading-relaxed"></div>`;
+      userBubble.firstChild.textContent = text;
+      chatMessages.appendChild(userBubble);
+      chatInput.value = '';
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+
+      setTimeout(() => {
+        const aiBubble = document.createElement('div');
+        aiBubble.className = 'flex justify-start';
+        aiBubble.innerHTML = `
+          <div class="max-w-[92%] px-3.5 py-3 rounded-2xl rounded-tl-sm bg-surface-container border border-outline-variant/30 text-xs sm:text-sm text-on-surface/90 leading-relaxed">
+            Grounded in your CS224N sources: Multi-head attention projects queries, keys, and values into <code class="font-label text-xs text-secondary">h</code> subspaces so the model captures both local syntax and long-range dependencies
+            <span class="inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded bg-secondary-container/20 text-secondary border border-secondary/30 font-label text-[11px]">[2]</span>.
+          </div>
+        `;
+        chatMessages.appendChild(aiBubble);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      }, 400);
+    });
+  </script>
+</body></html>

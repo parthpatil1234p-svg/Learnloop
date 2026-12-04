@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Learnloop — Obsidian Academic Studio</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-dim": "#0f131c",
+            "error": "#ffb4ab",
+            "on-background": "#dfe2ef",
+            "on-secondary": "#003640",
+            "on-tertiary": "#003824",
+            "surface-bright": "#353943",
+            "outline-variant": "#464554",
+            "primary": "#c0c1ff",
+            "tertiary-fixed-dim": "#4edea3",
+            "on-surface-variant": "#c7c4d7",
+            "outline": "#908fa0",
+            "on-surface": "#dfe2ef",
+            "inverse-primary": "#494bd6",
+            "secondary-fixed-dim": "#4cd7f6",
+            "surface-container-lowest": "#0a0e17",
+            "on-primary": "#1000a9",
+            "on-tertiary-fixed-variant": "#005236",
+            "on-secondary-container": "#00424e",
+            "on-tertiary-container": "#000703",
+            "background": "#0f131c",
+            "surface-container-highest": "#31353f",
+            "tertiary": "#4edea3",
+            "inverse-on-surface": "#2c303a",
+            "surface-container-low": "#181b25",
+            "surface": "#0f131c",
+            "primary-fixed": "#e1e0ff",
+            "on-primary-fixed": "#07006c",
+            "on-secondary-fixed": "#001f26",
+            "tertiary-fixed": "#6ffbbe",
+            "on-error-container": "#ffdad6",
+            "on-error": "#690005",
+            "primary-fixed-dim": "#c0c1ff",
+            "primary-container": "#8083ff",
+            "on-primary-container": "#0d0096",
+            "surface-variant": "#31353f",
+            "surface-container": "#1c1f29",
+            "secondary-container": "#03b5d3",
+            "on-tertiary-fixed": "#002113",
+            "secondary-fixed": "#acedff",
+            "inverse-surface": "#dfe2ef",
+            "tertiary-container": "#00885d",
+            "on-primary-fixed-variant": "#2f2ebe",
+            "error-container": "#93000a",
+            "secondary": "#4cd7f6",
+            "surface-container-high": "#262a34",
+            "on-secondary-fixed-variant": "#004e5c",
+            "surface-tint": "#c0c1ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {},
+          "fontFamily": {
+            "headline": ["Geist"],
+            "display": ["Geist"],
+            "body": ["Geist"],
+            "label": ["JetBrains Mono"]
+          },
+          "fontSize": {}
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+    }
+    .studio-grid-bg {
+      background-image: radial-gradient(rgba(192, 193, 255, 0.08) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+  </style>
+</head>
+<body class="bg-surface-container-lowest text-on-surface font-body antialiased selection:bg-primary-container/30 selection:text-primary min-h-screen flex flex-col">
+<!-- Top Navigation Bar -->
+<header class="sticky top-0 z-50 w-full bg-surface-container-lowest/80 dark:bg-surface-container-lowest/80 backdrop-blur-md">
+<div class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+<!-- Brand Wordmark & Geometric Studio Icon -->
+<a class="flex items-center gap-2.5 group" href="#">
+<div class="w-8 h-8 rounded-lg bg-gradient-to-br from-primary-container to-secondary-container p-[1px] shadow-sm">
+<div class="w-full h-full rounded-[7px] bg-surface-container-lowest flex items-center justify-center">
+<svg class="w-4 h-4 text-primary" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewbox="0 0 24 24">
+<polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"></polygon>
+<line x1="12" x2="12" y1="22" y2="12"></line>
+<line x1="21" x2="12" y1="7" y2="12"></line>
+<line x1="3" x2="12" y1="7" y2="12"></line>
+</svg>
+</div>
+</div>
+<span class="text-xl font-headline font-bold tracking-tight text-on-surface dark:text-on-surface">Learnloop</span>
+</a>
+<!-- Right Actions -->
+<div class="flex items-center gap-2">
+<button aria-label="Toggle theme" class="p-2 rounded-lg text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface hover:bg-surface-container-high dark:hover:bg-surface-container-high transition-colors active:scale-95 transition-transform duration-150" id="theme-toggle" type="button">
+<span class="material-symbols-outlined text-[20px]">dark_mode</span>
+</button>
+<button aria-label="API Settings" class="p-2 rounded-lg text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface hover:bg-surface-container-high dark:hover:bg-surface-container-high transition-colors active:scale-95 transition-transform duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+</button>
+<button class="ml-1 px-4 py-1.5 rounded-lg text-sm font-medium bg-surface-container-high text-on-surface hover:bg-surface-bright transition-colors active:scale-95 transition-transform duration-150 border border-outline-variant/40" type="button">
+          Sign In
+        </button>
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 relative overflow-hidden studio-grid-bg">
+<!-- Subtle Ambient Glows -->
+<div class="pointer-events-none absolute -top-32 left-1/2 -translate-x-1/2 w-[720px] h-[360px] rounded-full bg-primary-container/10 blur-[120px]"></div>
+<div class="pointer-events-none absolute top-40 right-1/4 w-[400px] h-[300px] rounded-full bg-secondary-container/10 blur-[120px]"></div>
+<!-- Center Hero Section -->
+<section class="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-16 text-center">
+<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant/40 mb-6">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
+<span class="font-label text-xs text-on-surface-variant tracking-wide">OBSIDIAN ACADEMIC STUDIO · ZERO LOGIN BARRIER</span>
+</div>
+<h1 class="text-4xl sm:text-5xl lg:text-6xl font-headline font-bold tracking-tight text-on-surface leading-[1.1] max-w-3xl mx-auto">
+        Turn lectures, slides, and docs into active mastery
+      </h1>
+<p class="mt-5 text-base sm:text-lg text-on-surface-variant max-w-2xl mx-auto leading-relaxed">
+        Drop any YouTube lecture, PDF, slide deck, or raw notes. Learnloop synthesizes structured, citation-grounded notes, 3D active recall flashcards, and diagnostic quizzes in seconds.
+      </p>
+<!-- Instant Multi-Modal Input Dropzone Card -->
+<div class="mt-10 max-w-3xl mx-auto bg-surface-container-low rounded-xl border border-outline-variant/40 p-2 shadow-2xl shadow-surface-container-lowest/80">
+<!-- Quick-Select Mode Tabs -->
+<div class="flex items-center gap-1 p-1 bg-surface-container-lowest/70 rounded-lg mb-2" role="tablist">
+<button class="mode-tab flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-md text-xs sm:text-sm font-medium bg-surface-container-high text-on-surface shadow-sm transition-all" data-mode="youtube" type="button">
+<span class="material-symbols-outlined text-[18px] text-secondary">play_circle</span>
+<span>YouTube URL</span>
+</button>
+<button class="mode-tab flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-md text-xs sm:text-sm font-medium text-on-surface-variant hover:text-on-surface transition-all" data-mode="upload" type="button">
+<span class="material-symbols-outlined text-[18px] text-primary">upload_file</span>
+<span>Upload File</span>
+</button>
+<button class="mode-tab flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-md text-xs sm:text-sm font-medium text-on-surface-variant hover:text-on-surface transition-all" data-mode="paste" type="button">
+<span class="material-symbols-outlined text-[18px] text-tertiary">notes</span>
+<span>Paste Notes</span>
+</button>
+</div>
+<!-- Dashed Inner Drop Area -->
+<div class="rounded-lg border border-dashed border-outline-variant/60 hover:border-primary/70 focus-within:border-secondary/80 bg-surface-container-lowest/50 p-5 sm:p-6 transition-all duration-200 hover:shadow-[0_0_30px_-10px_rgba(128,131,255,0.28)]">
+<!-- YouTube Mode -->
+<div class="mode-panel flex flex-col sm:flex-row items-stretch sm:items-center gap-3" id="panel-youtube">
+<div class="relative flex-1">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3.5 top-1/2 -translate-y-1/2">link</span>
+<input class="w-full pl-10 pr-4 py-3 rounded-lg bg-surface-container text-on-surface placeholder:text-outline border border-outline-variant/40 focus:outline-none focus:ring-2 focus:ring-primary-container/50 focus:border-primary text-sm font-label" placeholder="https://www.youtube.com/watch?v=kCc8FmEb1nY" type="url"/>
+</div>
+<button class="px-5 py-3 rounded-lg bg-primary-container hover:bg-primary text-on-primary-container font-semibold text-sm flex items-center justify-center gap-2 transition-colors active:scale-95 transition-transform duration-150 shrink-0" type="button">
+<span class="material-symbols-outlined text-[18px]">auto_awesome</span>
+<span>Generate Study Set</span>
+</button>
+</div>
+<!-- Upload File Mode (Hidden by default) -->
+<div class="mode-panel hidden flex-col items-center justify-center py-4 text-center" id="panel-upload">
+<div class="w-11 h-11 rounded-full bg-surface-container-high flex items-center justify-center mb-3 border border-outline-variant/40">
+<span class="material-symbols-outlined text-[22px] text-primary">cloud_upload</span>
+</div>
+<p class="text-sm font-medium text-on-surface">Drag &amp; drop PDF, PPTX, or DOCX lecture slides</p>
+<p class="text-xs text-on-surface-variant mt-1 font-label">Max 50MB · Instant OCR &amp; page citation indexing</p>
+</div>
+<!-- Paste Notes Mode (Hidden by default) -->
+<div class="mode-panel hidden flex-col gap-3" id="panel-paste">
+<textarea class="w-full p-3.5 rounded-lg bg-surface-container text-on-surface placeholder:text-outline border border-outline-variant/40 focus:outline-none focus:ring-2 focus:ring-primary-container/50 focus:border-primary text-sm resize-none" placeholder="Paste raw lecture transcripts, markdown notes, or textbook excerpts..." rows="3"></textarea>
+<div class="flex justify-end">
+<button class="px-5 py-2.5 rounded-lg bg-primary-container hover:bg-primary text-on-primary-container font-semibold text-sm flex items-center gap-2 transition-colors active:scale-95 transition-transform duration-150" type="button">
+<span class="material-symbols-outlined text-[18px]">auto_awesome</span>
+<span>Generate Study Set</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Demo Study Set CTA -->
+<div class="mt-6 flex justify-center">
+<a class="group relative inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full bg-surface-container-low text-sm font-medium text-on-surface border border-primary-container/50 hover:border-secondary transition-all shadow-[0_0_24px_-6px_rgba(76,215,246,0.35)] hover:shadow-[0_0_30px_-4px_rgba(128,131,255,0.45)]" href="#bento-showcase">
+<span class="w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
+<span>Open Demo Study Set: Transformer Architecture</span>
+<span class="material-symbols-outlined text-[16px] text-secondary group-hover:translate-x-0.5 transition-transform">arrow_forward</span>
+</a>
+</div>
+</section>
+<!-- 3-Column Bento Showcase Grid -->
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-24" id="bento-showcase">
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+<!-- Column 1: Structured Notes with Citations -->
+<article class="bg-surface-container-low rounded-xl border border-outline-variant/40 p-6 flex flex-col justify-between hover:border-primary/40 transition-colors">
+<div>
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-secondary">article</span>
+<h2 class="font-headline font-semibold text-base text-on-surface">Structured Notes with Citations</h2>
+</div>
+<span class="font-label text-[11px] px-2 py-0.5 rounded bg-tertiary/10 text-tertiary border border-tertiary/20">GROUNDED</span>
+</div>
+<!-- Notes Preview -->
+<div class="bg-surface-container-lowest/80 rounded-lg border border-outline-variant/30 p-4 space-y-3.5 text-left">
+<div>
+<h3 class="text-xs font-label uppercase tracking-wider text-primary mb-1.5">01 · Scaled Dot-Product Attention</h3>
+<p class="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
+                  Queries (<span class="font-label text-on-surface">Q</span>) and Keys (<span class="font-label text-on-surface">K</span>) are dot-multiplied and scaled by <span class="font-label text-on-surface">1/√d_k</span> to prevent softmax saturation in high dimensions
+                  <button class="inline-flex items-center font-label text-[11px] px-1.5 py-0.5 rounded bg-secondary/15 text-secondary hover:bg-secondary/25 transition-colors ml-1" type="button">[14:22]</button>.
+                </p>
+</div>
+<div class="pt-2 border-t border-outline-variant/20">
+<h3 class="text-xs font-label uppercase tracking-wider text-primary mb-1.5">02 · Multi-Head Projection</h3>
+<p class="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
+                  Parallel attention heads attend to distinct representation subspaces simultaneously before concatenation
+                  <button class="inline-flex items-center font-label text-[11px] px-1.5 py-0.5 rounded bg-secondary/15 text-secondary hover:bg-secondary/25 transition-colors ml-1" type="button">[p. 4]</button>.
+                </p>
+</div>
+</div>
+</div>
+<div class="mt-4 pt-3 border-t border-outline-variant/20 flex items-center justify-between text-xs text-on-surface-variant">
+<span class="font-label">12 inline citations</span>
+<span class="text-secondary font-medium">Click badge to jump</span>
+</div>
+</article>
+<!-- Column 2: 3D Active Recall Flashcards -->
+<article class="bg-surface-container-low rounded-xl border border-outline-variant/40 p-6 flex flex-col justify-between hover:border-primary/40 transition-colors">
+<div>
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-primary">style</span>
+<h2 class="font-headline font-semibold text-base text-on-surface">3D Active Recall Flashcards</h2>
+</div>
+<span class="font-label text-[11px] text-tertiary">78% Mastery</span>
+</div>
+<!-- Mastery Progress Bar -->
+<div class="w-full h-1.5 rounded-full bg-surface-container-highest mb-5 overflow-hidden">
+<div class="h-full w-[78%] rounded-full bg-gradient-to-r from-primary-container to-tertiary"></div>
+</div>
+<!-- Stacked 3D-Tilted Flashcard -->
+<div class="relative pt-2 pb-4">
+<div class="absolute inset-x-4 top-0 h-24 rounded-xl bg-surface-container-high/50 border border-outline-variant/30 -rotate-2"></div>
+<div class="relative rounded-xl bg-surface-container border border-primary/40 p-5 shadow-lg cursor-pointer transition-transform duration-200 hover:-translate-y-0.5" id="demo-flashcard">
+<div class="flex items-center justify-between mb-2">
+<span class="font-label text-[11px] text-secondary">CARD 04 / 18</span>
+<span class="font-label text-[11px] text-on-surface-variant">Click to flip</span>
+</div>
+<p class="text-sm font-medium text-on-surface leading-relaxed" id="flashcard-text">
+                  Why do Transformers divide QKᵀ by √d_k before applying Softmax?
+                </p>
+</div>
+</div>
+</div>
+<!-- Confidence Rating Pills -->
+<div class="mt-2 pt-3 border-t border-outline-variant/20 grid grid-cols-4 gap-2">
+<button class="py-1.5 rounded-md font-label text-xs bg-error-container/40 text-error hover:bg-error-container/70 transition-colors" type="button">Again</button>
+<button class="py-1.5 rounded-md font-label text-xs bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors" type="button">Hard</button>
+<button class="py-1.5 rounded-md font-label text-xs bg-secondary/15 text-secondary hover:bg-secondary/25 transition-colors" type="button">Good</button>
+<button class="py-1.5 rounded-md font-label text-xs bg-tertiary/15 text-tertiary hover:bg-tertiary/25 transition-colors" type="button">Easy</button>
+</div>
+</article>
+<!-- Column 3: Diagnostic MCQ Quizzes & AI Tutor Chat -->
+<article class="bg-surface-container-low rounded-xl border border-outline-variant/40 p-6 flex flex-col justify-between hover:border-primary/40 transition-colors">
+<div>
+<div class="flex items-center justify-between mb-4">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-tertiary">quiz</span>
+<h2 class="font-headline font-semibold text-base text-on-surface">Diagnostic MCQ Quizzes &amp; AI Tutor Chat</h2>
+</div>
+</div>
+<!-- Compact MCQ -->
+<div class="bg-surface-container-lowest/80 rounded-lg border border-outline-variant/30 p-3.5 mb-3">
+<p class="text-xs font-medium text-on-surface mb-2.5">Which component injects sequence order into token embeddings?</p>
+<div class="space-y-1.5">
+<button class="mcq-opt w-full text-left px-3 py-1.5 rounded-md text-xs bg-surface-container text-on-surface-variant hover:bg-surface-container-high transition-colors" type="button">
+                  A. Layer Normalization
+                </button>
+<button class="mcq-opt w-full text-left px-3 py-1.5 rounded-md text-xs bg-tertiary/15 text-tertiary border border-tertiary/40 font-medium flex items-center justify-between" type="button">
+<span>B. Positional Encoding</span>
+<span class="material-symbols-outlined text-[14px]">check_circle</span>
+</button>
+</div>
+<p class="mt-2 text-[11px] text-on-surface-variant leading-snug">
+<span class="text-tertiary font-semibold">Verified:</span> Sinusoidal or learned encodings preserve token order without recurrence.
+              </p>
+</div>
+<!-- Compact AI Tutor Chat Bubble -->
+<div class="rounded-lg bg-surface-container p-3 border border-primary/25 flex items-start gap-2.5">
+<div class="w-6 h-6 rounded-md bg-primary-container/20 flex items-center justify-center shrink-0 mt-0.5">
+<span class="material-symbols-outlined text-[14px] text-primary">smart_toy</span>
+</div>
+<div class="text-xs text-on-surface-variant leading-relaxed">
+<span class="font-medium text-on-surface">AI Tutor:</span> Unlike RNNs, self-attention is permutation-equivariant, so positional encodings are essential <span class="font-label text-secondary">[08:15]</span>.
+              </div>
+</div>
+</div>
+</article>
+</div>
+</section>
+</main>
+<!-- Minimal Footer -->
+<footer class="bg-surface-container-lowest dark:bg-surface-container-lowest border-t border-outline-variant/30 dark:border-outline-variant/30">
+<div class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+<p class="font-body text-sm text-on-surface-variant dark:text-on-surface-variant">
+        © 2025 Learnloop. Obsidian Academic Studio.
+      </p>
+<nav class="flex items-center gap-6 font-label text-xs">
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface transition-colors active:opacity-80 transition-opacity" href="#">Privacy</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface transition-colors active:opacity-80 transition-opacity" href="#">Terms</a>
+<a class="text-on-surface-variant dark:text-on-surface-variant hover:text-on-surface dark:hover:text-on-surface transition-colors active:opacity-80 transition-opacity" href="#">Documentation</a>
+</nav>
+</div>
+</footer>
+<script>
+    // Theme toggle
+    const themeToggle = document.getElementById('theme-toggle');
+    themeToggle.addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+    });
+
+    // Dropzone mode tabs
+    const modeTabs = document.querySelectorAll('.mode-tab');
+    const modePanels = document.querySelectorAll('.mode-panel');
+    modeTabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        const target = tab.dataset.mode;
+        modeTabs.forEach(t => {
+          t.classList.remove('bg-surface-container-high', 'text-on-surface', 'shadow-sm');
+          t.classList.add('text-on-surface-variant');
+        });
+        tab.classList.add('bg-surface-container-high', 'text-on-surface', 'shadow-sm');
+        tab.classList.remove('text-on-surface-variant');
+
+        modePanels.forEach(panel => {
+          panel.classList.add('hidden');
+          panel.classList.remove('flex');
+        });
+        const activePanel = document.getElementById(`panel-${target}`);
+        activePanel.classList.remove('hidden');
+        activePanel.classList.add('flex');
+      });
+    });
+
+    // Demo flashcard flip
+    const flashcard = document.getElementById('demo-flashcard');
+    const flashcardText = document.getElementById('flashcard-text');
+    let isFlipped = false;
+    flashcard.addEventListener('click', () => {
+      isFlipped = !isFlipped;
+      flashcardText.textContent = isFlipped
+        ? 'To counteract large dot-product magnitudes that push Softmax into regions with vanishingly small gradients.'
+        : 'Why do Transformers divide QKᵀ by √d_k before applying Softmax?';
+    });
+  </script>
+</body></html>
