@@ -2,12 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ArrowLeft,
   BookOpen,
-  Cloud,
   FileText,
   Layers,
   Loader2,
@@ -17,6 +16,7 @@ import {
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { useTheme } from "@/components/ThemeProvider";
+import { AuthAccountButton } from "@/components/workspace/AuthAccountButton";
 import { AuthModal } from "@/components/workspace/AuthModal";
 import { BackendStatusPill } from "@/components/workspace/BackendStatusPill";
 import { FlashcardsStudio } from "@/components/workspace/FlashcardsStudio";
@@ -26,7 +26,6 @@ import { SettingsModal } from "@/components/workspace/SettingsModal";
 import { SourcesRail } from "@/components/workspace/SourcesRail";
 import { TutorChatDrawer } from "@/components/workspace/TutorChatDrawer";
 import { getStudySetDetail } from "@/lib/api";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { CitationRef, StudyArtifactRecord, StudySetDetail } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -35,6 +34,7 @@ type MobilePane = "sources" | "notes" | "flashcards" | "quiz" | "chat";
 
 export default function StudyWorkspacePage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const studySetId = params.id;
   const { theme, toggleTheme } = useTheme();
 
@@ -47,24 +47,28 @@ export default function StudyWorkspacePage() {
   const [activeCitationNotice, setActiveCitationNotice] = useState<CitationRef | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
-  const [userEmail, setUserEmail] = useState<string | null>(null);
 
   const loadStudySet = useCallback(async () => {
     try {
       const data = await getStudySetDetail(studySetId);
       setDetail(data);
       setError("");
-      const supabase = getSupabaseBrowserClient();
-      if (supabase) {
-        const { data: userData } = await supabase.auth.getUser();
-        setUserEmail(userData.user?.email || null);
-      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load Study Set");
     } finally {
       setLoading(false);
     }
   }, [studySetId]);
+
+  const handleSignedOut = async () => {
+    try {
+      const data = await getStudySetDetail(studySetId);
+      setDetail(data);
+      setError("");
+    } catch {
+      router.replace("/");
+    }
+  };
 
   useEffect(() => {
     loadStudySet();
@@ -142,14 +146,12 @@ export default function StudyWorkspacePage() {
               Offline Demo Preview
             </span>
           )}
-          <button
-            type="button"
-            onClick={() => !userEmail && setAuthOpen(true)}
-            className="hidden items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container px-2.5 py-1 font-mono text-[11px] text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface sm:inline-flex"
-          >
-            <Cloud className="h-3.5 w-3.5 text-secondary" />
-            <span>{userEmail ? userEmail.split("@")[0] : "Guest Sync"}</span>
-          </button>
+          <AuthAccountButton
+            guestLabel="Guest Sync"
+            compact
+            onSignInClick={() => setAuthOpen(true)}
+            onSignedOut={handleSignedOut}
+          />
           <button
             type="button"
             onClick={toggleTheme}

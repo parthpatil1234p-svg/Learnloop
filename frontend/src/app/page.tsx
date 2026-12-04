@@ -25,6 +25,7 @@ import { AnimatedRays } from "@/components/ui/animated-rays";
 import { GlowBorderCard } from "@/components/ui/glow-border-card";
 import { RadialGlowButton } from "@/components/ui/radial-glow-button";
 import { SpotlightNavbar } from "@/components/ui/spotlight-navbar";
+import { AuthAccountButton } from "@/components/workspace/AuthAccountButton";
 import { AuthModal } from "@/components/workspace/AuthModal";
 import { BackendStatusPill } from "@/components/workspace/BackendStatusPill";
 import { SettingsModal } from "@/components/workspace/SettingsModal";
@@ -36,7 +37,6 @@ import {
   listStudySets,
 } from "@/lib/api";
 import { DEMO_STUDY_SET_ID } from "@/lib/demoFallback";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { StudySetSummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -54,18 +54,12 @@ export default function HomePage() {
   const [studySets, setStudySets] = useState<StudySetSummary[]>([]);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
-  const [userEmail, setUserEmail] = useState<string | null>(null);
   const [demoFlipped, setDemoFlipped] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const loadWorkspaceData = async () => {
     const { sets } = await listStudySets();
     setStudySets(sets);
-    const supabase = getSupabaseBrowserClient();
-    if (supabase) {
-      const { data } = await supabase.auth.getUser();
-      setUserEmail(data.user?.email || null);
-    }
   };
 
   useEffect(() => {
@@ -139,20 +133,11 @@ export default function HomePage() {
             >
               <Settings className="h-4 w-4" />
             </button>
-            {userEmail ? (
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-tertiary/30 bg-tertiary-container px-3 py-1.5 font-mono text-xs text-tertiary">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                {userEmail.split("@")[0]}
-              </span>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setAuthOpen(true)}
-                className="rounded-lg border border-outline-variant bg-surface-container px-3.5 py-1.5 text-xs font-semibold text-on-surface transition hover:bg-surface-container-high"
-              >
-                Sign In
-              </button>
-            )}
+            <AuthAccountButton
+              guestLabel="Sign In"
+              onSignInClick={() => setAuthOpen(true)}
+              onSignedOut={loadWorkspaceData}
+            />
           </div>
         </div>
       </header>
