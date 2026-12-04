@@ -37,12 +37,32 @@ export const metadata: Metadata = {
     description:
       "Turn lectures, slides, and docs into structured notes, 3D active recall flashcards, diagnostic quizzes, and citation-backed AI tutoring.",
     siteName: "Learnloop",
+    images: [
+      {
+        url: "/brand/learnloop-icon-1024.png",
+        width: 1024,
+        height: 1024,
+        alt: "Learnloop logo",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "Learnloop — AI Smart Study Assistant",
     description:
       "Turn YouTube videos, PDFs, PPTX slides, and DOCX into active mastery.",
+    images: ["/brand/learnloop-icon-1024.png"],
+  },
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/favicon-32.png", type: "image/png", sizes: "32x32" },
+      { url: "/brand/learnloop-icon-1024.png", type: "image/png", sizes: "1024x1024" },
+    ],
+    shortcut: "/favicon-32.png",
+    apple: [
+      { url: "/brand/learnloop-icon-1024.png", sizes: "1024x1024", type: "image/png" },
+    ],
   },
 };
 

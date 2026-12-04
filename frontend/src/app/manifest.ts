@@ -16,6 +16,16 @@ export default function manifest(): MetadataRoute.Manifest {
         sizes: "any",
         type: "image/svg+xml",
       },
+      {
+        src: "/favicon-32.png",
+        sizes: "32x32",
+        type: "image/png",
+      },
+      {
+        src: "/brand/learnloop-icon-1024.png",
+        sizes: "1024x1024",
+        type: "image/png",
+      },
     ],
   };
 }

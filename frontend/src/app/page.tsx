@@ -19,6 +19,7 @@ import {
   Upload,
   XCircle,
 } from "lucide-react";
+import { BrandLogo } from "@/components/BrandLogo";
 import { useTheme } from "@/components/ThemeProvider";
 import { AnimatedRays } from "@/components/ui/animated-rays";
 import { GlowBorderCard } from "@/components/ui/glow-border-card";
@@ -108,13 +109,8 @@ export default function HomePage() {
       {/* Header */}
       <header className="sticky top-0 z-40 border-b border-outline-variant bg-surface-container-lowest/85 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-primary-container to-secondary p-[1px]">
-              <div className="flex h-full w-full items-center justify-center rounded-[7px] bg-surface-container-lowest">
-                <Sparkles className="h-4 w-4 text-primary" />
-              </div>
-            </div>
-            <span className="text-lg font-bold tracking-tight text-on-surface">Learnloop</span>
+          <Link href="/" aria-label="Learnloop Home" className="inline-flex items-center">
+            <BrandLogo size="md" />
           </Link>
 
           <SpotlightNavbar
@@ -505,7 +501,12 @@ export default function HomePage() {
 
       <footer className="border-t border-outline-variant bg-surface-container-low py-6">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 text-xs text-on-surface-variant sm:flex-row sm:px-6 lg:px-8">
-          <span>Learnloop — Obsidian Academic Studio · Hack2skill × PromptWars</span>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <BrandLogo size="sm" />
+            <span className="border-l border-outline-variant pl-3">
+              Obsidian Academic Studio · Hack2skill × PromptWars
+            </span>
+          </div>
           <span className="font-mono">Next.js + Stitch + Vengeance UI + FastAPI + Supabase pgvector</span>
         </div>
       </footer>

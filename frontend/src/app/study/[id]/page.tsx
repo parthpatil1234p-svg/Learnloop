@@ -13,9 +13,9 @@ import {
   Loader2,
   Moon,
   Settings,
-  Sparkles,
   Sun,
 } from "lucide-react";
+import { BrandLogo } from "@/components/BrandLogo";
 import { useTheme } from "@/components/ThemeProvider";
 import { AuthModal } from "@/components/workspace/AuthModal";
 import { BackendStatusPill } from "@/components/workspace/BackendStatusPill";
@@ -127,10 +127,9 @@ export default function StudyWorkspacePage() {
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 shrink-0 text-primary" />
-            <span className="hidden font-bold tracking-tight text-on-surface sm:inline">Learnloop</span>
-          </div>
+          <Link href="/" aria-label="Learnloop Home" className="inline-flex shrink-0 items-center">
+            <BrandLogo size="sm" compactOnMobile />
+          </Link>
           <span className="hidden text-on-surface-variant sm:inline">/</span>
           <h1 className="truncate text-sm font-semibold text-on-surface">{detail.study_set.title}</h1>
         </div>
