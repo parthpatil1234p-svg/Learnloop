@@ -33,7 +33,7 @@ export function AuthModal({ open, onClose, onAuthSuccess }: AuthModalProps) {
           <div className="flex min-w-0 items-center gap-2">
             <LogIn className="h-4 w-4 shrink-0 text-primary" strokeWidth={1.5} />
             <h2 id="auth-modal-title" className="truncate font-serif text-lg font-semibold text-on-surface sm:text-xl">
-              Sign in or sync notebooks
+              Sign in to Learnloop
             </h2>
           </div>
           <div className="flex shrink-0 items-center gap-1">
