@@ -1,5 +1,6 @@
 import hashlib
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Any
 
 import jwt
@@ -23,20 +24,41 @@ def hash_guest_token(raw_token: str) -> str:
     return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
 
 
-def _decode_supabase_jwt(token: str, secret: str) -> str | None:
-    if not secret:
-        return None
+@lru_cache(maxsize=4)
+def _get_jwk_client(jwks_url: str) -> jwt.PyJWKClient:
+    return jwt.PyJWKClient(jwks_url, cache_keys=True, lifespan=300)
+
+
+def _decode_supabase_jwt(token: str, secret: str, supabase_url: str = "") -> str | None:
+    """Verify Supabase Auth user JWT using asymmetric JWKS (ES256/RS256) or legacy HS256 secret."""
     try:
-        payload = jwt.decode(
-            token,
-            secret,
-            algorithms=["HS256"],
-            audience="authenticated",
-            options={"verify_aud": False},
-        )
+        header = jwt.get_unverified_header(token)
+        alg = str(header.get("alg") or "HS256")
+        if alg.startswith("HS"):
+            if not secret:
+                return None
+            payload = jwt.decode(
+                token,
+                secret,
+                algorithms=["HS256"],
+                audience="authenticated",
+                options={"verify_aud": False},
+            )
+        elif alg in {"ES256", "RS256"} and supabase_url:
+            jwks_url = f"{supabase_url.rstrip('/')}/auth/v1/.well-known/jwks.json"
+            signing_key = _get_jwk_client(jwks_url).get_signing_key_from_jwt(token)
+            payload = jwt.decode(
+                token,
+                signing_key.key,
+                algorithms=["ES256", "RS256"],
+                audience="authenticated",
+                options={"verify_aud": False},
+            )
+        else:
+            return None
         sub = payload.get("sub")
         return str(sub) if sub else None
-    except jwt.PyJWTError:
+    except (jwt.PyJWTError, Exception):
         return None
 
 
@@ -55,7 +77,7 @@ async def resolve_actor(
     if authorization and authorization.lower().startswith("bearer "):
         token = authorization[7:].strip()
         if token:
-            user_id = _decode_supabase_jwt(token, settings.supabase_jwt_secret)
+            user_id = _decode_supabase_jwt(token, settings.supabase_jwt_secret, settings.supabase_url)
             if user_id is None and settings.app_env != "test":
                 # Do not hard-fail if anonymous/guest fallback is also present, unless no guest header exists
                 if not x_guest_session:

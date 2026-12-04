@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from app.core.auth import ActorContext, assert_study_set_access
+from app.core.auth import ActorContext, _decode_supabase_jwt, assert_study_set_access
 from app.core.schemas import FlashcardProgressRequest
 from app.main import app
 
@@ -54,3 +54,35 @@ def test_flashcard_progress_accepts_all_four_rating_states() -> None:
 
     with pytest.raises(ValidationError):
         FlashcardProgressRequest(artifact_id="art-1", card_id="card_1", confidence="invalid")  # type: ignore[arg-type]
+
+
+def test_decode_supabase_jwt_supports_hs256_and_es256_jwks(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from types import SimpleNamespace
+    import jwt
+    from cryptography.hazmat.primitives.asymmetric import ec
+
+    # 1. Legacy HS256 secret verification
+    hs_secret = "super-secret-hs256-key-at-least-32-bytes"
+    hs_token = jwt.encode({"sub": "user-hs-1", "aud": "authenticated"}, hs_secret, algorithm="HS256")
+    assert _decode_supabase_jwt(hs_token, hs_secret) == "user-hs-1"
+    assert _decode_supabase_jwt(hs_token, "wrong-secret") is None
+
+    # 2. Modern Supabase ES256 JWKS verification (no shared secret required)
+    private_key = ec.generate_private_key(ec.SECP256R1())
+    public_key = private_key.public_key()
+    es_token = jwt.encode(
+        {"sub": "user-es-2", "aud": "authenticated"},
+        private_key,
+        algorithm="ES256",
+        headers={"kid": "test-ec-kid"},
+    )
+
+    monkeypatch.setattr(
+        "app.core.auth._get_jwk_client",
+        lambda _url: SimpleNamespace(get_signing_key_from_jwt=lambda _tok: SimpleNamespace(key=public_key)),
+    )
+    assert _decode_supabase_jwt(es_token, "", "https://example.supabase.co") == "user-es-2"
+
+    # Reject unsupported algorithms cleanly
+    none_token = jwt.encode({"sub": "user-bad"}, None, algorithm="none")  # type: ignore[arg-type]
+    assert _decode_supabase_jwt(none_token, hs_secret, "https://example.supabase.co") is None
