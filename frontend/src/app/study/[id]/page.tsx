@@ -124,8 +124,8 @@ export default function StudyWorkspacePage() {
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-surface-container-lowest text-on-surface">
       {/* Top Workspace Header */}
-      <header className="flex h-14 shrink-0 items-center justify-between border-b border-outline-variant bg-surface-container-low/95 px-4 backdrop-blur-md">
-        <div className="flex min-w-0 items-center gap-3">
+      <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-outline-variant bg-surface-container-low/95 px-2.5 backdrop-blur-md sm:px-4">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-3">
           <Link
             href="/"
             aria-label="Back to home"
@@ -137,15 +137,18 @@ export default function StudyWorkspacePage() {
             <BrandLogo size="sm" compactOnMobile />
           </Link>
           <span className="hidden text-on-surface-variant sm:inline">/</span>
-          <h1 className="truncate text-sm font-semibold text-on-surface">{detail.study_set.title}</h1>
+          <h1 className="min-w-0 truncate text-sm font-semibold text-on-surface">{detail.study_set.title}</h1>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           <BackendStatusPill />
           {detail.offline_preview && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-warning/30 bg-warning-container px-2.5 py-1 font-mono text-[10px] text-warning">
-              <AlertTriangle className="h-3 w-3" />
-              Offline Demo Preview
+            <span
+              title="Backend unreachable — showing Offline Demo Preview"
+              className="hidden items-center gap-1 rounded-full border border-warning/30 bg-warning-container px-2.5 py-1 font-mono text-[10px] text-warning sm:inline-flex"
+            >
+              <AlertTriangle className="h-3 w-3 shrink-0" />
+              <span>Offline Demo Preview</span>
             </span>
           )}
           <AuthAccountButton
@@ -282,7 +285,13 @@ export default function StudyWorkspacePage() {
           </div>
 
           <div className="flex-1 overflow-y-auto p-4 sm:p-8">
-            {centerTab === "notes" && (
+            {detail.offline_preview && (
+              <div className="mx-auto mb-4 flex max-w-3xl items-center gap-2 rounded-xl border border-warning/30 bg-warning-container px-3 py-2 font-mono text-[11px] text-warning sm:hidden">
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                <span>Offline Demo Preview</span>
+              </div>
+            )}
+            <div className={centerTab === "notes" ? "block" : "hidden"}>
               <NotesStudio
                 studySetId={studySetId}
                 artifacts={detail.artifacts}
@@ -290,8 +299,8 @@ export default function StudyWorkspacePage() {
                 onArtifactCreated={handleArtifactCreated}
                 onCitationClick={handleCitationClick}
               />
-            )}
-            {centerTab === "flashcards" && (
+            </div>
+            <div className={centerTab === "flashcards" ? "block" : "hidden"}>
               <FlashcardsStudio
                 studySetId={studySetId}
                 artifacts={detail.artifacts}
@@ -300,8 +309,8 @@ export default function StudyWorkspacePage() {
                 onArtifactCreated={handleArtifactCreated}
                 onCitationClick={handleCitationClick}
               />
-            )}
-            {centerTab === "quiz" && (
+            </div>
+            <div className={centerTab === "quiz" ? "block" : "hidden"}>
               <QuizStudio
                 studySetId={studySetId}
                 artifacts={detail.artifacts}
@@ -309,7 +318,7 @@ export default function StudyWorkspacePage() {
                 onArtifactCreated={handleArtifactCreated}
                 onCitationClick={handleCitationClick}
               />
-            )}
+            </div>
           </div>
         </main>
 
