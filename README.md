@@ -8,8 +8,8 @@ Learnloop transforms fragmented educational content—YouTube lectures, PDFs, Po
 
 ## Architecture Overview
 
-- **Frontend (`frontend/`)**: Next.js (App Router, TypeScript, Tailwind CSS) on **Vercel**, combining **Google Stitch** screen layouts & `DESIGN.md` tokens with **Vengeance UI** & Framer Motion micro-interactions.
-- **Backend (`backend/`)**: Python **FastAPI** (`uv`-managed) on **Render**, running a lightweight ingestion cascade (`youtube-transcript-api` + `yt-dlp` fallback, `pymupdf` + Gemini Multimodal OCR fallback, `python-pptx`, `python-docx`) and a **LiteLLM** multi-provider router (`Gemini 2.5 Flash` primary -> `Groq Llama 3.3 70B` -> `OpenAI gpt-4o-mini`) with Pydantic repair loops.
+- **Frontend (`frontend/`)**: Next.js (App Router, TypeScript, Tailwind CSS) configured for both **Cloudflare Workers (`vinext` + `cf`)** and **Vercel**, combining **Google Stitch** screen layouts & `DESIGN.md` tokens with **Vengeance UI** & Framer Motion micro-interactions.
+- **Backend (`backend/`)**: Python **FastAPI** (`uv`-managed) on **Render** with CORS enabled for `localhost`, `*.workers.dev`, `*.pages.dev`, and `*.vercel.app`, running a lightweight ingestion cascade (`youtube-transcript-api` + `yt-dlp` fallback, `pymupdf` + Gemini Multimodal OCR fallback, `python-pptx`, `python-docx`) and a **LiteLLM** multi-provider router (`Gemini 2.5 Flash` primary -> `Groq Llama 3.3 70B` -> `OpenAI gpt-4o-mini`) with Pydantic repair loops.
 - **Database & Auth (`supabase/`)**: **Supabase PostgreSQL + `pgvector`** (768-dim Gemini embeddings + `tsvector` Hybrid RRF retrieval) + **Supabase Auth** paired with a zero-barrier **Guest Studio & Pre-Seeded Demo Workspace**.
 - **Prompt Registry (`prompts/`)**: Versioned Markdown prompt specs (`v1.0.0`), XML `<source_corpus>` anti-injection fences, and automated `pytest` regression tests.
 
@@ -18,7 +18,7 @@ Learnloop transforms fragmented educational content—YouTube lectures, PDFs, Po
 ## Quick Local Setup
 
 ### 1. Supabase Database
-Run [001_init_learnloop.sql](supabase/migrations/001_init_learnloop.sql) and [002_seed_demo_studyset.sql](supabase/migrations/002_seed_demo_studyset.sql) in your Supabase SQL Editor.
+Run [001_init_learnloop.sql](supabase/migrations/001_init_learnloop.sql), [002_seed_demo_studyset.sql](supabase/migrations/002_seed_demo_studyset.sql), and [003_security_and_rls_hardening.sql](supabase/migrations/003_security_and_rls_hardening.sql) in your Supabase SQL Editor (or via Supabase MCP/CLI migrations). In **Supabase Auth -> URL Configuration**, include `http://localhost:3000/auth/callback` and your live Cloudflare Workers `/auth/callback` URL.
 
 ### 2. Backend (`FastAPI`)
 ```bash
@@ -29,11 +29,11 @@ uv sync
 uv run uvicorn app.main:app --reload --port 8000
 ```
 
-### 3. Frontend (`Next.js`)
+### 3. Frontend (`Next.js` / `vinext` on Cloudflare Workers)
 ```bash
 cd frontend
 cp .env.example .env.local
-# Fill NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
+# Fill NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, CLOUDFLARE_ACCOUNT_ID
 pnpm install
 pnpm dev
 ```
@@ -49,15 +49,24 @@ Open [http://localhost:3000](http://localhost:3000).
 cd backend && uv run pytest tests/ -v
 cd ../prompts && uv run --project ../backend pytest tests/test_prompts.py -v
 
-# Frontend Typecheck, Lint, Unit Tests & Production Build
-cd ../frontend && pnpm tsc --noEmit && pnpm lint && pnpm test && pnpm build
+# Frontend Typecheck, Lint, Unit Tests & Production Builds (Next.js + Cloudflare vinext)
+cd ../frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm run build:vinext
 ```
 
 ---
 
-## Hack2skill × PromptWars Submission Checklist
+## Deployment & Hackathon Submission Checklist
 
-- **Live Project Link (Vercel):** Deploy `frontend/` to Vercel with `NEXT_PUBLIC_API_BASE_URL` pointing to Render.
+- **Frontend on Cloudflare Workers (`vinext` + `cf`):**
+  ```bash
+  cd frontend
+  pnpm exec cf auth login
+  # Set production backend/site URLs before deploy (PowerShell example):
+  # $env:NEXT_PUBLIC_API_BASE_URL="https://<your-render-service>.onrender.com"
+  # $env:NEXT_PUBLIC_SITE_URL="https://learnloop-web.<your-subdomain>.workers.dev"
+  pnpm run deploy:vinext
+  ```
+- **Alternative Frontend (Vercel):** Deploy `frontend/` to Vercel with `NEXT_PUBLIC_API_BASE_URL` pointing to Render.
 - **Backend Service (Render):** Deploy `backend/` using `backend/render.yaml` (`uvicorn app.main:app --host 0.0.0.0 --port $PORT`).
 - **GitHub Repository:** Complete monorepo (`frontend/`, `backend/`, `prompts/`, `supabase/`).
 - **LinkedIn Showcase:** Project overview, problem solved, architecture stack, screenshots/demo video, and live links.

@@ -46,7 +46,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --no-frozen-lockfile
       - name: TypeScript check
-        run: pnpm tsc --noEmit
+        run: pnpm typecheck
       - name: ESLint check
         run: pnpm lint
       - name: Unit tests
