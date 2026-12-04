@@ -562,7 +562,12 @@ export default function HomePage() {
               Editorial Study Notebook · Hack2skill × PromptWars
             </span>
           </div>
-          <span className="font-mono">Notes · Index Flashcards · Diagnostic MCQs · Grounded Tutor</span>
+          <div className="flex flex-wrap items-center gap-4 font-mono">
+            <Link href="/signin" className="text-secondary hover:underline">
+              Account Sign In
+            </Link>
+            <span>Notes · Index Flashcards · Diagnostic MCQs · Grounded Tutor</span>
+          </div>
         </div>
       </footer>
 

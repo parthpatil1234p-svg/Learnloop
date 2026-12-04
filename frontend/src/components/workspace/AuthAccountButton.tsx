@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Cloud, Loader2, LogOut } from "lucide-react";
+import { claimGuestStudySets } from "@/lib/api";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +25,7 @@ export function AuthAccountButton({
 }: AuthAccountButtonProps) {
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
+  const claimedUserIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     const supabase = getSupabaseBrowserClient();
@@ -38,9 +40,12 @@ export function AuthAccountButton({
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (active) {
-        setUserEmail(session?.user?.email ?? null);
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active) return;
+      setUserEmail(session?.user?.email ?? null);
+      if (event === "SIGNED_IN" && session?.user?.id && claimedUserIdRef.current !== session.user.id) {
+        claimedUserIdRef.current = session.user.id;
+        claimGuestStudySets().catch(() => null);
       }
     });
 
@@ -60,6 +65,7 @@ export function AuthAccountButton({
       if (error) {
         await supabase.auth.signOut({ scope: "local" }).catch(() => null);
       }
+      claimedUserIdRef.current = null;
       setUserEmail(null);
       await onSignedOut?.();
     } finally {
