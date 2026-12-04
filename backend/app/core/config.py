@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     groq_api_key: str = ""
     openai_api_key: str = ""
 
-    primary_llm_model: str = "gemini/gemini-2.5-flash"
+    primary_llm_model: str = "gemini/gemini-3.5-flash-lite"
     fallback_llm_models: str = "groq/llama-3.3-70b-versatile,openai/gpt-4o-mini"
     embedding_model: str = "gemini/gemini-embedding-001"
     embedding_dimensions: int = 768

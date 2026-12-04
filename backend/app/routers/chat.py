@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
 
 from app.core.auth import ActorContext, resolve_actor
+from app.core.config import get_settings
 from app.core.prompts import build_source_corpus, load_prompt
 from app.core.schemas import ChatRequest
 from app.services.db import require_supabase
@@ -90,7 +91,7 @@ async def stream_study_chat(
     async def event_generator() -> AsyncIterator[str]:
         yield _sse_event("citations", citation_dicts)
         collected: list[str] = []
-        used_model = "gemini/gemini-2.5-flash"
+        used_model = get_settings().primary_llm_model
         try:
             async for delta, model_name in stream_chat_completion(
                 system_prompt=system_prompt,

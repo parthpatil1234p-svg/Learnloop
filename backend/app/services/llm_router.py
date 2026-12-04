@@ -54,9 +54,14 @@ def build_candidate_models(byok: ByokOverride | None = None) -> list[str]:
     settings = get_settings()
     candidates: list[str] = []
 
+    default_gemini_model = (
+        settings.primary_llm_model
+        if settings.primary_llm_model.startswith("gemini/")
+        else "gemini/gemini-3.5-flash-lite"
+    )
     if byok and byok.api_key and byok.provider:
         provider_defaults = {
-            "gemini": "gemini/gemini-2.5-flash",
+            "gemini": default_gemini_model,
             "groq": "groq/llama-3.3-70b-versatile",
             "openai": "openai/gpt-4o-mini",
         }
@@ -223,12 +228,18 @@ async def embed_texts(
 
 async def ocr_pdf_with_gemini(pdf_base64_data_uri: str, system_prompt: str, byok: ByokOverride | None = None) -> str:
     """Use Gemini multimodal capabilities as an OCR fallback for image-only scanned PDFs."""
-    api_key = _provider_api_key("gemini/gemini-2.5-flash", byok)
+    settings = get_settings()
+    ocr_model = (
+        settings.primary_llm_model
+        if settings.primary_llm_model.startswith("gemini/")
+        else "gemini/gemini-3.5-flash-lite"
+    )
+    api_key = _provider_api_key(ocr_model, byok)
     if not api_key:
         raise RuntimeError("Scanned PDF detected, but GEMINI_API_KEY is required for multimodal OCR fallback.")
 
     resp = await litellm.acompletion(
-        model="gemini/gemini-2.5-flash",
+        model=ocr_model,
         temperature=0.0,
         max_tokens=4096,
         api_key=api_key,

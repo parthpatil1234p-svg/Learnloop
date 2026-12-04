@@ -75,7 +75,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
               onChange={(e) => setProvider(e.target.value)}
               className="w-full rounded-xl border border-outline-variant bg-surface-container px-3 py-2.5 text-sm text-on-surface"
             >
-              <option value="gemini">Google Gemini (gemini-2.5-flash)</option>
+              <option value="gemini">Google Gemini (gemini-3.5-flash-lite)</option>
               <option value="groq">Groq (llama-3.3-70b-versatile)</option>
               <option value="openai">OpenAI (gpt-4o-mini)</option>
             </select>
