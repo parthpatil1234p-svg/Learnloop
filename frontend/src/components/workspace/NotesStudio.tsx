@@ -65,7 +65,7 @@ export function NotesStudio({
               type="button"
               title={meta ? `${meta.source_title} · ${meta.locator}` : `Source [${refNum}]`}
               onClick={() => meta && onCitationClick(meta)}
-              className="inline-flex items-center rounded border border-secondary/35 bg-secondary-container px-1.5 py-0.5 font-mono text-[11px] font-medium text-secondary transition hover:opacity-80"
+              className="inline-flex min-h-7 items-center rounded border border-secondary/35 bg-secondary-container px-2 py-0.5 font-mono text-[11px] font-medium text-secondary transition hover:opacity-80"
             >
               [{refNum}]
             </button>
@@ -89,7 +89,7 @@ export function NotesStudio({
                   type="button"
                   onClick={() => setSelectedMode(m.id)}
                   className={cn(
-                    "rounded-full border px-3.5 py-1.5 text-xs font-semibold transition",
+                    "min-h-9 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition",
                     isSelected
                       ? "border-primary bg-primary-container text-on-primary"
                       : "border-outline-variant bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
@@ -112,7 +112,7 @@ export function NotesStudio({
                   "text/markdown;charset=utf-8"
                 )
               }
-              className="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container px-3 py-1.5 text-xs font-semibold text-on-surface transition hover:bg-surface-container-high"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container px-3 py-1.5 text-xs font-semibold text-on-surface transition hover:bg-surface-container-high"
             >
               <Download className="h-3.5 w-3.5" />
               <span>Export .MD</span>
@@ -132,7 +132,7 @@ export function NotesStudio({
             type="button"
             disabled={loading || !hasReadySources}
             onClick={() => handleGenerate(selectedMode)}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-container px-4 py-2 text-xs font-semibold text-on-primary transition hover:opacity-90 disabled:cursor-not-allowed disabled:text-disabled disabled:opacity-50"
+            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-primary-container px-4 py-2 text-xs font-semibold text-on-primary transition hover:opacity-90 disabled:cursor-not-allowed disabled:bg-surface-container-highest disabled:text-on-surface-variant disabled:opacity-80"
           >
             {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
             <span>{notes?.mode === selectedMode ? "Regenerate Notes" : "Generate Notes"}</span>
@@ -171,13 +171,15 @@ export function NotesStudio({
           </header>
 
           <div className="space-y-7">
-            {notes.sections.map((section, idx) => (
+            {notes.sections.map((section, idx) => {
+              const cleanHeading = section.heading.replace(/^\s*\d+[.):]\s+/, "");
+              return (
               <section key={`${section.heading}-${idx}`} className="space-y-3">
                 <h3 className="flex items-center gap-2 text-lg font-bold text-on-surface">
                   <span className="font-mono text-sm text-primary">
                     {String(idx + 1).padStart(2, "0")} ·
                   </span>
-                  <span>{section.heading}</span>
+                  <span>{cleanHeading}</span>
                 </h3>
                 <p className="text-sm text-on-surface-variant">{section.summary}</p>
                 <ul className="list-disc space-y-2.5 pl-4 text-sm leading-relaxed text-on-surface marker:text-primary">
@@ -189,7 +191,8 @@ export function NotesStudio({
                   ))}
                 </ul>
               </section>
-            ))}
+              );
+            })}
           </div>
 
           {notes.key_terms.length > 0 && (

@@ -59,8 +59,16 @@ export function RadialGlowButton({
         .rg-button:active {
           transform: scale(0.98);
         }
+        @media (prefers-reduced-motion: reduce) {
+          .rg-button {
+            transition: none;
+          }
+          .rg-button:active {
+            transform: none;
+          }
+        }
       `}</style>
-      <button className={cn("rg-button inline-flex items-center gap-2", className)} type="button" {...props}>
+      <button className={cn("rg-button inline-flex min-h-11 items-center gap-2", className)} type="button" {...props}>
         {children}
       </button>
     </div>

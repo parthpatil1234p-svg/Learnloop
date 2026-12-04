@@ -173,7 +173,7 @@ export function FlashcardsStudio({
               type="button"
               onClick={() => setCardCount(cnt)}
               className={cn(
-                "rounded-lg border px-2.5 py-1 font-mono text-xs font-semibold transition",
+                "min-h-9 rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold transition",
                 cardCount === cnt
                   ? "border-primary bg-primary-container text-on-primary"
                   : "border-outline-variant bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
@@ -195,7 +195,7 @@ export function FlashcardsStudio({
                   "text/csv;charset=utf-8"
                 )
               }
-              className="inline-flex items-center gap-1.5 rounded-xl border border-outline-variant bg-surface-container px-3 py-2 text-xs font-semibold text-on-surface transition hover:bg-surface-container-high"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-outline-variant bg-surface-container px-3 py-2 text-xs font-semibold text-on-surface transition hover:bg-surface-container-high"
             >
               <Download className="h-3.5 w-3.5" />
               <span>Export Anki CSV</span>
@@ -205,7 +205,7 @@ export function FlashcardsStudio({
             type="button"
             disabled={loading || !hasReadySources}
             onClick={handleGenerate}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-primary-container px-4 py-2 text-xs font-semibold text-on-primary transition hover:opacity-90 disabled:cursor-not-allowed disabled:text-disabled disabled:opacity-50"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-primary-container px-4 py-2 text-xs font-semibold text-on-primary transition hover:opacity-90 disabled:cursor-not-allowed disabled:bg-surface-container-highest disabled:text-on-surface-variant disabled:opacity-80"
           >
             {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
             <span>{deck ? "New Deck" : "Generate Flashcards"}</span>
@@ -292,7 +292,7 @@ export function FlashcardsStudio({
                       e.stopPropagation();
                       if (citationMeta) onCitationClick(citationMeta);
                     }}
-                    className="rounded border border-secondary/35 bg-secondary-container px-2 py-0.5 font-mono text-[11px] text-secondary transition hover:opacity-80"
+                    className="inline-flex min-h-8 items-center rounded border border-secondary/35 bg-secondary-container px-2.5 py-1 font-mono text-[11px] text-secondary transition hover:opacity-80"
                   >
                     [{citationMeta ? citationMeta.locator : `Ref ${activeCard.citation_ref}`}]
                   </button>
@@ -366,7 +366,7 @@ export function FlashcardsStudio({
                   setShowHint(false);
                   setCurrentIdx((i) => Math.max(0, i - 1));
                 }}
-                className="rounded-xl border border-outline-variant bg-surface-container p-2 text-on-surface transition hover:bg-surface-container-high disabled:text-disabled disabled:opacity-40"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-outline-variant bg-surface-container text-on-surface transition hover:bg-surface-container-high disabled:text-disabled disabled:opacity-40"
                 aria-label="Previous card"
               >
                 <ChevronLeft className="h-4 w-4" />
@@ -379,7 +379,7 @@ export function FlashcardsStudio({
                   setShowHint(false);
                   setCurrentIdx((i) => Math.min(cards.length - 1, i + 1));
                 }}
-                className="rounded-xl border border-outline-variant bg-surface-container p-2 text-on-surface transition hover:bg-surface-container-high disabled:text-disabled disabled:opacity-40"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-outline-variant bg-surface-container text-on-surface transition hover:bg-surface-container-high disabled:text-disabled disabled:opacity-40"
                 aria-label="Next card"
               >
                 <ChevronRight className="h-4 w-4" />
@@ -391,7 +391,7 @@ export function FlashcardsStudio({
                 type="button"
                 onClick={() => handleRate("again")}
                 className={cn(
-                  "rounded-xl border px-3.5 py-2 font-mono text-xs font-semibold transition",
+                  "min-h-10 rounded-xl border px-3.5 py-2 font-mono text-xs font-semibold transition",
                   confidenceMap[activeCard.id] === "again"
                     ? "border-error bg-error-container text-error ring-1 ring-error"
                     : "border-error/35 bg-error-container/70 text-error hover:bg-error-container"
@@ -403,7 +403,7 @@ export function FlashcardsStudio({
                 type="button"
                 onClick={() => handleRate("hard")}
                 className={cn(
-                  "rounded-xl border px-3.5 py-2 font-mono text-xs font-semibold transition",
+                  "min-h-10 rounded-xl border px-3.5 py-2 font-mono text-xs font-semibold transition",
                   confidenceMap[activeCard.id] === "hard"
                     ? "border-warning bg-warning-container text-warning ring-1 ring-warning"
                     : "border-warning/35 bg-warning-container/70 text-warning hover:bg-warning-container"
@@ -415,7 +415,7 @@ export function FlashcardsStudio({
                 type="button"
                 onClick={() => handleRate("good")}
                 className={cn(
-                  "rounded-xl border px-3.5 py-2 font-mono text-xs font-semibold transition",
+                  "min-h-10 rounded-xl border px-3.5 py-2 font-mono text-xs font-semibold transition",
                   confidenceMap[activeCard.id] === "good"
                     ? "border-secondary bg-secondary-container text-secondary ring-1 ring-secondary"
                     : "border-secondary/35 bg-secondary-container/70 text-secondary hover:bg-secondary-container"

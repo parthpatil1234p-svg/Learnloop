@@ -80,7 +80,7 @@ export function QuizStudio({
                 type="button"
                 onClick={() => setQuestionCount(cnt)}
                 className={cn(
-                  "rounded-lg border px-2.5 py-1 font-mono text-xs font-semibold transition",
+                  "min-h-9 rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold transition",
                   questionCount === cnt
                     ? "border-primary bg-primary-container text-on-primary"
                     : "border-outline-variant bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
@@ -99,7 +99,7 @@ export function QuizStudio({
                 type="button"
                 onClick={() => setDifficulty(diff)}
                 className={cn(
-                  "rounded-lg border px-2.5 py-1 font-mono text-xs font-semibold capitalize transition",
+                  "min-h-9 rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold capitalize transition",
                   difficulty === diff
                     ? "border-secondary bg-secondary-container text-secondary"
                     : "border-outline-variant bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
@@ -115,7 +115,7 @@ export function QuizStudio({
           type="button"
           disabled={loading || !hasReadySources}
           onClick={handleGenerate}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-primary-container px-4 py-2 text-xs font-semibold text-on-primary transition hover:opacity-90 disabled:cursor-not-allowed disabled:text-disabled disabled:opacity-50"
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-primary-container px-4 py-2 text-xs font-semibold text-on-primary transition hover:opacity-90 disabled:cursor-not-allowed disabled:bg-surface-container-highest disabled:text-on-surface-variant disabled:opacity-80"
         >
           {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
           <span>{quiz ? "New Quiz" : "Generate Quiz"}</span>
@@ -160,7 +160,7 @@ export function QuizStudio({
                       setAnswers({});
                       setSubmitted(false);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-primary-container px-3.5 py-2 text-xs font-semibold text-on-primary transition hover:opacity-90"
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-primary-container px-3.5 py-2 text-xs font-semibold text-on-primary transition hover:opacity-90"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                     <span>Retry {missedIds.length} Missed</span>
@@ -173,7 +173,7 @@ export function QuizStudio({
                     setAnswers({});
                     setSubmitted(false);
                   }}
-                  className="rounded-xl border border-outline-variant bg-surface-container px-3.5 py-2 text-xs font-semibold text-on-surface transition hover:bg-surface-container-high"
+                  className="min-h-10 rounded-xl border border-outline-variant bg-surface-container px-3.5 py-2 text-xs font-semibold text-on-surface transition hover:bg-surface-container-high"
                 >
                   Reset Full Quiz
                 </button>
@@ -196,7 +196,7 @@ export function QuizStudio({
                   <button
                     type="button"
                     onClick={() => citMeta && onCitationClick(citMeta)}
-                    className="rounded border border-secondary/35 bg-secondary-container px-2 py-0.5 font-mono text-[11px] text-secondary transition hover:opacity-80"
+                    className="inline-flex min-h-8 items-center rounded border border-secondary/35 bg-secondary-container px-2.5 py-1 font-mono text-[11px] text-secondary transition hover:opacity-80"
                   >
                     [{citMeta ? citMeta.locator : `Ref ${q.citation_ref}`}]
                   </button>
@@ -254,9 +254,9 @@ export function QuizStudio({
 
                 {submitted && (
                   <div className="rounded-xl border border-outline-variant bg-surface-container p-3 text-xs leading-relaxed text-on-surface-variant">
-                    <span className="inline-flex items-center gap-1 font-semibold text-tertiary">
+                    <span className="mr-1.5 inline-flex items-center gap-1 font-semibold text-tertiary">
                       <CheckCircle2 className="h-3.5 w-3.5" />
-                      Synthesis:{" "}
+                      Synthesis:
                     </span>
                     <span className="text-on-surface">{q.explanation}</span>
                   </div>
@@ -271,7 +271,7 @@ export function QuizStudio({
                 type="button"
                 disabled={Object.keys(answers).length < visibleQuestions.length}
                 onClick={handleSubmitQuiz}
-                className="rounded-xl bg-primary-container px-6 py-2.5 text-sm font-semibold text-on-primary transition hover:opacity-90 disabled:cursor-not-allowed disabled:text-disabled disabled:opacity-50"
+                className="min-h-11 rounded-xl bg-primary-container px-6 py-2.5 text-sm font-semibold text-on-primary transition hover:opacity-90 disabled:cursor-not-allowed disabled:bg-surface-container-highest disabled:text-on-surface-variant disabled:opacity-80"
               >
                 Grade Quiz ({Object.keys(answers).length}/{visibleQuestions.length} answered)
               </button>

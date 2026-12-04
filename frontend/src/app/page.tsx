@@ -121,7 +121,7 @@ export default function HomePage() {
               type="button"
               onClick={toggleTheme}
               aria-label="Toggle color theme"
-              className="rounded-lg p-2 text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface"
             >
               {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
@@ -129,7 +129,7 @@ export default function HomePage() {
               type="button"
               onClick={() => setSettingsOpen(true)}
               aria-label="AI Provider Settings"
-              className="rounded-lg p-2 text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface"
             >
               <Settings className="h-4 w-4" />
             </button>
@@ -149,9 +149,9 @@ export default function HomePage() {
             id="hero-dropzone"
             className="mx-auto max-w-5xl px-4 pb-16 pt-12 text-center sm:px-6 lg:px-8 lg:pt-16"
           >
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-low/90 px-3.5 py-1">
-              <CheckCircle2 className="h-3.5 w-3.5 text-tertiary" />
-              <span className="font-mono text-[11px] uppercase tracking-wider text-on-surface-variant">
+            <div className="mb-6 inline-flex max-w-full items-center gap-2 rounded-full border border-outline-variant bg-surface-container-low/90 px-3.5 py-1.5">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-tertiary" />
+              <span className="font-mono text-[10px] uppercase tracking-wider text-on-surface-variant sm:text-[11px]">
                 Obsidian Academic Studio · Zero Login Barrier
               </span>
             </div>
@@ -173,7 +173,7 @@ export default function HomePage() {
                     setError("");
                   }}
                   className={cn(
-                    "flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold transition sm:text-sm",
+                    "flex min-h-10 items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold transition sm:text-sm",
                     inputMode === "youtube"
                       ? "bg-surface-container-highest text-on-surface shadow-sm"
                       : "text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
@@ -189,7 +189,7 @@ export default function HomePage() {
                     setError("");
                   }}
                   className={cn(
-                    "flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold transition sm:text-sm",
+                    "flex min-h-10 items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold transition sm:text-sm",
                     inputMode === "upload"
                       ? "bg-surface-container-highest text-on-surface shadow-sm"
                       : "text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
@@ -205,7 +205,7 @@ export default function HomePage() {
                     setError("");
                   }}
                   className={cn(
-                    "flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold transition sm:text-sm",
+                    "flex min-h-10 items-center justify-center gap-2 rounded-lg py-2 text-xs font-semibold transition sm:text-sm",
                     inputMode === "paste"
                       ? "bg-surface-container-highest text-on-surface shadow-sm"
                       : "text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"

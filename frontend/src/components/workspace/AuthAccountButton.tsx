@@ -88,7 +88,7 @@ export function AuthAccountButton({
           aria-label="Sign out"
           title={`Sign out (${userEmail})`}
           className={cn(
-            "inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container font-semibold text-on-surface transition hover:border-error/40 hover:bg-error-container hover:text-error disabled:cursor-not-allowed disabled:opacity-50",
+            "inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container font-semibold text-on-surface transition hover:border-error/40 hover:bg-error-container hover:text-error disabled:cursor-not-allowed disabled:opacity-50",
             compact ? "px-2.5 py-1 text-[11px]" : "px-3 py-1.5 text-xs"
           )}
         >
@@ -111,7 +111,7 @@ export function AuthAccountButton({
       onClick={onSignInClick}
       aria-label={guestLabel}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container transition hover:bg-surface-container-high",
+        "inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container transition hover:bg-surface-container-high",
         compact
           ? "px-2.5 py-1 font-mono text-[11px] text-on-surface-variant hover:text-on-surface"
           : "px-3.5 py-1.5 text-xs font-semibold text-on-surface"

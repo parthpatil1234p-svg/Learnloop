@@ -83,10 +83,20 @@
   --color-scrim: var(--scrim);
 }
 
+html {
+  scroll-padding-top: 5rem;
+}
+
 body {
   background-color: var(--surface-container-lowest);
   color: var(--on-surface);
   font-family: var(--font-sans);
+}
+
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+a[href] {
+  cursor: pointer;
 }
 
 *:focus-visible {
@@ -95,8 +105,12 @@ body {
 }
 
 .studio-grid-bg {
-  background-image: radial-gradient(rgba(192, 193, 255, 0.09) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(79, 70, 229, 0.085) 1px, transparent 1px);
   background-size: 28px 28px;
+}
+
+.dark .studio-grid-bg {
+  background-image: radial-gradient(rgba(192, 193, 255, 0.09) 1px, transparent 1px);
 }
 
 @keyframes aurora-bg {
@@ -137,6 +151,13 @@ body {
     )
     1;
   animation: glow-rotate var(--glow-animation-duration, 5s) linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-aurora-bg,
+  .glow-conic {
+    animation: none !important;
+  }
 }
 
 /* Custom sleek scrollbar */

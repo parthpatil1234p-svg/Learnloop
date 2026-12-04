@@ -120,7 +120,7 @@ export function TutorChatDrawer({
   };
 
   return (
-    <aside className="flex h-full flex-col border-l border-outline-variant bg-surface-container-low">
+    <aside className="flex h-full flex-col bg-surface-container-low lg:border-l lg:border-outline-variant">
       <div className="space-y-3 border-b border-outline-variant p-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -137,25 +137,57 @@ export function TutorChatDrawer({
           </span>
         </div>
 
-        <div className="space-y-2 text-xs">
-          <label className="flex cursor-pointer items-center justify-between gap-2">
-            <span className="text-on-surface-variant">Allow General Knowledge</span>
-            <input
-              type="checkbox"
-              checked={allowGeneral}
-              onChange={(e) => setAllowGeneral(e.target.checked)}
-              className="h-4 w-4 accent-[#4F46E5]"
-            />
-          </label>
-          <label className="flex cursor-pointer items-center justify-between gap-2">
-            <span className="text-on-surface-variant">Socratic Tutor Mode</span>
-            <input
-              type="checkbox"
-              checked={socraticMode}
-              onChange={(e) => setSocraticMode(e.target.checked)}
-              className="h-4 w-4 accent-[#0E7490]"
-            />
-          </label>
+        <div className="space-y-2.5 text-xs">
+          <div className="flex min-h-8 items-center justify-between gap-3">
+            <span id="tutor-general-label" className="text-on-surface-variant">
+              Allow General Knowledge
+            </span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={allowGeneral}
+              aria-labelledby="tutor-general-label"
+              onClick={() => setAllowGeneral((prev) => !prev)}
+              className={cn(
+                "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors",
+                allowGeneral
+                  ? "border-primary bg-primary-container"
+                  : "border-outline-variant bg-surface-container-highest"
+              )}
+            >
+              <span
+                className={cn(
+                  "inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform",
+                  allowGeneral ? "translate-x-5" : "translate-x-1"
+                )}
+              />
+            </button>
+          </div>
+          <div className="flex min-h-8 items-center justify-between gap-3">
+            <span id="tutor-socratic-label" className="text-on-surface-variant">
+              Socratic Tutor Mode
+            </span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={socraticMode}
+              aria-labelledby="tutor-socratic-label"
+              onClick={() => setSocraticMode((prev) => !prev)}
+              className={cn(
+                "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors",
+                socraticMode
+                  ? "border-secondary bg-secondary-container"
+                  : "border-outline-variant bg-surface-container-highest"
+              )}
+            >
+              <span
+                className={cn(
+                  "inline-block h-4 w-4 rounded-full shadow-sm transition-transform",
+                  socraticMode ? "translate-x-5 bg-secondary" : "translate-x-1 bg-on-surface-variant"
+                )}
+              />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -226,7 +258,7 @@ export function TutorChatDrawer({
                         key={cit.ref}
                         type="button"
                         onClick={() => onCitationClick(cit)}
-                        className="rounded border border-secondary/35 bg-secondary-container px-1.5 py-0.5 font-mono text-[10px] text-secondary transition hover:opacity-80"
+                        className="inline-flex min-h-7 items-center rounded border border-secondary/35 bg-secondary-container px-2 py-0.5 font-mono text-[10px] text-secondary transition hover:opacity-80"
                       >
                         [{cit.ref}] {cit.locator}
                       </button>
@@ -259,7 +291,7 @@ export function TutorChatDrawer({
             type="submit"
             disabled={!input.trim() || !hasReadySources || streaming}
             aria-label="Send message"
-            className="rounded-lg bg-primary-container p-1.5 text-on-primary transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary-container text-on-primary transition hover:opacity-90 disabled:cursor-not-allowed disabled:bg-surface-container-highest disabled:text-on-surface-variant disabled:opacity-75"
           >
             {streaming ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
           </button>

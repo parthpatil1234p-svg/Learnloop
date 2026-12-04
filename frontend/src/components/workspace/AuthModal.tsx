@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, CheckCircle2, LogIn, Sparkles, X, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Eye, EyeOff, LogIn, Sparkles, X, XCircle } from "lucide-react";
+import { useDialogDismiss } from "@/hooks/useDialogDismiss";
 import { claimGuestStudySets } from "@/lib/api";
 import { isSupabaseConfigured } from "@/lib/env";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -16,9 +17,11 @@ export function AuthModal({ open, onClose, onAuthSuccess }: AuthModalProps) {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const handleBackdropClick = useDialogDismiss(open, onClose);
 
   if (!open) return null;
 
@@ -73,6 +76,7 @@ export function AuthModal({ open, onClose, onAuthSuccess }: AuthModalProps) {
 
   return (
     <div
+      onClick={handleBackdropClick}
       className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
@@ -90,7 +94,7 @@ export function AuthModal({ open, onClose, onAuthSuccess }: AuthModalProps) {
             type="button"
             onClick={onClose}
             aria-label="Close sign in"
-            className="rounded-lg p-1.5 text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface"
           >
             <X className="h-4 w-4" />
           </button>
@@ -130,32 +134,44 @@ export function AuthModal({ open, onClose, onAuthSuccess }: AuthModalProps) {
               id="auth-email"
               type="email"
               required
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="student@university.edu"
-              className="w-full rounded-xl border border-outline-variant bg-surface-container px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant"
+              className="min-h-11 w-full rounded-xl border border-outline-variant bg-surface-container px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant"
             />
           </div>
           <div>
             <label htmlFor="auth-password" className="mb-1 block text-xs font-medium text-on-surface-variant">
               Password
             </label>
-            <input
-              id="auth-password"
-              type="password"
-              required
-              minLength={6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Minimum 6 characters"
-              className="w-full rounded-xl border border-outline-variant bg-surface-container px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant"
-            />
+            <div className="relative">
+              <input
+                id="auth-password"
+                type={showPassword ? "text" : "password"}
+                required
+                minLength={6}
+                autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Minimum 6 characters"
+                className="min-h-11 w-full rounded-xl border border-outline-variant bg-surface-container py-2 pl-3 pr-11 text-sm text-on-surface placeholder:text-on-surface-variant"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
           </div>
 
           <button
             type="submit"
             disabled={loading || !configured}
-            className="w-full rounded-xl bg-primary-container py-2.5 text-sm font-semibold text-on-primary transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-11 w-full rounded-xl bg-primary-container py-2.5 text-sm font-semibold text-on-primary transition hover:opacity-90 disabled:cursor-not-allowed disabled:bg-surface-container-highest disabled:text-on-surface-variant disabled:opacity-80"
           >
             {loading ? "Authenticating…" : mode === "signin" ? "Sign In" : "Create Account"}
           </button>

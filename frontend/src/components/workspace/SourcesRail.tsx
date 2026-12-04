@@ -14,6 +14,7 @@ import {
   X,
   XCircle,
 } from "lucide-react";
+import { useDialogDismiss } from "@/hooks/useDialogDismiss";
 import { deleteSource, ingestFileSource, ingestTextSource, ingestYouTubeSource } from "@/lib/api";
 import type { SourceItem } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -42,6 +43,7 @@ export function SourcesRail({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const handleBackdropClick = useDialogDismiss(modalOpen, () => setModalOpen(false));
 
   const openTranscriptCompletion = (src: SourceItem) => {
     setCompletingSourceId(src.id);
@@ -127,7 +129,7 @@ export function SourcesRail({
   };
 
   return (
-    <aside className="flex h-full flex-col justify-between border-r border-outline-variant bg-surface-container-low">
+    <aside className="flex h-full flex-col justify-between bg-surface-container-low lg:border-r lg:border-outline-variant">
       <div className="flex-1 overflow-y-auto p-4">
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -235,7 +237,7 @@ export function SourcesRail({
               ? "Demo set is read-only — create a new Study Set from Home to upload your own"
               : "Add YouTube, PDF, PPTX, DOCX, or text"
           }
-          className="flex w-full items-center justify-center gap-2 rounded-xl border border-outline-variant bg-surface-container px-4 py-2.5 text-xs font-semibold text-on-surface transition hover:bg-surface-container-high disabled:cursor-not-allowed disabled:text-disabled disabled:opacity-70"
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-outline-variant bg-surface-container px-4 py-2.5 text-xs font-semibold text-on-surface transition hover:bg-surface-container-high disabled:cursor-not-allowed disabled:bg-surface-container-highest disabled:text-on-surface-variant disabled:opacity-80"
         >
           <Plus className="h-4 w-4 text-primary" />
           <span>{isDemo ? "Demo Sources Locked" : "Add Study Source"}</span>
@@ -244,6 +246,7 @@ export function SourcesRail({
 
       {modalOpen && (
         <div
+          onClick={handleBackdropClick}
           className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
@@ -258,7 +261,7 @@ export function SourcesRail({
                 type="button"
                 onClick={() => setModalOpen(false)}
                 aria-label="Close modal"
-                className="rounded-lg p-1 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
               >
                 <X className="h-4 w-4" />
               </button>

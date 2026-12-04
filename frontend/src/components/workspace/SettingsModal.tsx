@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CheckCircle2, KeyRound, X } from "lucide-react";
+import { CheckCircle2, Eye, EyeOff, KeyRound, X } from "lucide-react";
+import { useDialogDismiss } from "@/hooks/useDialogDismiss";
 import { getByokSettings, saveByokSettings } from "@/lib/api";
 
 interface SettingsModalProps {
@@ -12,13 +13,16 @@ interface SettingsModalProps {
 export function SettingsModal({ open, onClose }: SettingsModalProps) {
   const [provider, setProvider] = useState("gemini");
   const [apiKey, setApiKey] = useState("");
+  const [showKey, setShowKey] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
+  const handleBackdropClick = useDialogDismiss(open, onClose);
 
   useEffect(() => {
     if (open) {
       const current = getByokSettings();
       setProvider(current.provider);
       setApiKey(current.apiKey);
+      setShowKey(false);
       setSavedNotice(false);
     }
   }, [open]);
@@ -34,6 +38,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
 
   return (
     <div
+      onClick={handleBackdropClick}
       className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
@@ -51,7 +56,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
             type="button"
             onClick={onClose}
             aria-label="Close settings"
-            className="rounded-lg p-1.5 text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface"
           >
             <X className="h-4 w-4" />
           </button>
@@ -88,14 +93,24 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
             >
               Optional Custom API Key
             </label>
-            <input
-              id="byok-key"
-              type="password"
-              value={apiKey}
-              onChange={(e) => setApiKey(e.target.value)}
-              placeholder="Leave blank to use server key..."
-              className="w-full rounded-xl border border-outline-variant bg-surface-container px-3 py-2.5 font-mono text-sm text-on-surface placeholder:text-on-surface-variant"
-            />
+            <div className="relative">
+              <input
+                id="byok-key"
+                type={showKey ? "text" : "password"}
+                value={apiKey}
+                onChange={(e) => setApiKey(e.target.value)}
+                placeholder="Leave blank to use server key..."
+                className="min-h-11 w-full rounded-xl border border-outline-variant bg-surface-container py-2.5 pl-3 pr-11 font-mono text-sm text-on-surface placeholder:text-on-surface-variant"
+              />
+              <button
+                type="button"
+                onClick={() => setShowKey((prev) => !prev)}
+                aria-label={showKey ? "Hide API key" : "Show API key"}
+                className="absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface"
+              >
+                {showKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
           </div>
 
           <div className="flex items-start gap-2 rounded-xl border border-tertiary/30 bg-tertiary-container p-3 text-xs text-tertiary">

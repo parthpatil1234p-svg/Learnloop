@@ -8,8 +8,10 @@ import {
   ArrowLeft,
   BookOpen,
   FileText,
+  FolderOpen,
   Layers,
   Loader2,
+  MessageSquare,
   Moon,
   Settings,
   Sun,
@@ -127,7 +129,7 @@ export default function StudyWorkspacePage() {
           <Link
             href="/"
             aria-label="Back to home"
-            className="rounded-lg p-1.5 text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface"
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
@@ -155,8 +157,8 @@ export default function StudyWorkspacePage() {
           <button
             type="button"
             onClick={toggleTheme}
-            aria-label="Toggle theme"
-            className="rounded-lg p-1.5 text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface"
+            aria-label="Toggle color theme"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface"
           >
             {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
@@ -164,44 +166,52 @@ export default function StudyWorkspacePage() {
             type="button"
             onClick={() => setSettingsOpen(true)}
             aria-label="Settings"
-            className="rounded-lg p-1.5 text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface"
           >
             <Settings className="h-4 w-4" />
           </button>
         </div>
       </header>
 
-      {/* Mobile Pill Switcher (< lg) */}
-      <div className="flex shrink-0 items-center gap-1.5 overflow-x-auto border-b border-outline-variant bg-surface-container-low px-3 py-2 lg:hidden">
+      {/* Mobile Pane Switcher (< lg) */}
+      <nav
+        aria-label="Workspace sections"
+        className="grid shrink-0 grid-cols-5 gap-1 border-b border-outline-variant bg-surface-container-low px-2 py-1.5 lg:hidden"
+      >
         {(
           [
-            { id: "sources", label: `Sources (${detail.sources.length})` },
-            { id: "notes", label: "Notes" },
-            { id: "flashcards", label: "Flashcards" },
-            { id: "quiz", label: "MCQ Quiz" },
-            { id: "chat", label: "AI Tutor" },
+            { id: "sources", label: `Sources (${detail.sources.length})`, shortLabel: "Sources", Icon: FolderOpen },
+            { id: "notes", label: "Notes", shortLabel: "Notes", Icon: FileText },
+            { id: "flashcards", label: "Flashcards", shortLabel: "Cards", Icon: Layers },
+            { id: "quiz", label: "MCQ Quiz", shortLabel: "Quiz", Icon: BookOpen },
+            { id: "chat", label: "AI Tutor", shortLabel: "Tutor", Icon: MessageSquare },
           ] as const
-        ).map((item) => (
+        ).map(({ id, label, shortLabel, Icon }) => (
           <button
-            key={item.id}
+            key={id}
             type="button"
+            aria-label={label}
+            aria-pressed={mobilePane === id}
             onClick={() => {
-              setMobilePane(item.id);
-              if (item.id === "notes" || item.id === "flashcards" || item.id === "quiz") {
-                setCenterTab(item.id);
+              setMobilePane(id);
+              if (id === "notes" || id === "flashcards" || id === "quiz") {
+                setCenterTab(id);
               }
             }}
             className={cn(
-              "shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition",
-              mobilePane === item.id
-                ? "bg-primary-container text-on-primary"
-                : "bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
+              "relative flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[11px] font-semibold transition",
+              mobilePane === id
+                ? "bg-primary-container text-on-primary shadow-sm"
+                : "text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
             )}
           >
-            {item.label}
+            <Icon className="h-4 w-4 shrink-0" />
+            <span className="truncate leading-none">
+              {id === "sources" ? `${shortLabel} (${detail.sources.length})` : shortLabel}
+            </span>
           </button>
         ))}
-      </div>
+      </nav>
 
       {/* Active Citation Toast */}
       {activeCitationNotice && (
