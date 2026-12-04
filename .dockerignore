@@ -1,0 +1,32 @@
+# Keep Cloud Build / Docker uploads minimal and secret-free
+.git/
+.github/
+.vscode/
+.claude/
+graft/
+
+# Never bake local secrets or virtualenvs
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+.venv/
+**/.venv/
+__pycache__/
+**/__pycache__/
+.pytest_cache/
+**/.pytest_cache/
+*.pyc
+*.pyo
+
+# Exclude frontend, database scripts, test suites, and top-level docs from backend image
+frontend/
+supabase/
+backend/tests/
+prompts/tests/
+backend/render.yaml
+README.md
+AGENTS.md
+GEMINI.md
