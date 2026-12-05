@@ -16,6 +16,16 @@ Learnloop transforms fragmented educational content—YouTube lectures, PDFs, Po
 
 ---
 
+## Demo Videos
+
+| Product Explainer (`60s · 1080p`) | Benchmark & Workflow Showcase (`35s · 1080p`) |
+| :---: | :---: |
+| [![Learnloop Product Explainer Preview](docs/assets/explainer-preview.png)](videos/learnloop-explainer/out/explainer.mp4) | [![Learnloop Benchmark & Workflow Showcase Preview](docs/assets/data-showcase-preview.png)](videos/learnloop-data-showcase/out/data-showcase.mp4) |
+| **[▶ Watch Product Explainer (`explainer.mp4`)](videos/learnloop-explainer/out/explainer.mp4)** | **[▶ Watch Data & Workflow Showcase (`data-showcase.mp4`)](videos/learnloop-data-showcase/out/data-showcase.mp4)** |
+| End-to-end walkthrough of multi-source intake, citation-linked notes, 3D flashcards, quiz, and grounded tutor (`26.6 MB`). | Illustrative study benchmark comparison (`32% → 88%` recall mastery, `68%` prep time saved, `100%` citation grounding) and workflow tour (`10.1 MB`). |
+
+---
+
 ## Documentation Index
 
 | Document | Scope |
