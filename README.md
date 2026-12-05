@@ -2,38 +2,61 @@
 
 > **Hack2skill × PromptWars — Problem Statement 2: AI-Powered Smart Study Assistant**
 
-Learnloop transforms fragmented educational content—YouTube lectures, PDFs, PowerPoint decks (`.pptx`), Word documents (`.docx`), and raw study notes—into a multi-source **Obsidian Academic Studio** powered by hybrid `pgvector` + full-text RAG retrieval, structured citation-backed notes, Active Recall 3D flashcards with mastery tracking, diagnostic MCQ quizzes with per-option rationales, and a strict-grounded streaming AI Study Tutor.
+Learnloop transforms fragmented educational content—YouTube lectures, PDFs, PowerPoint decks (`.pptx`), Word documents (`.docx`), subtitles (`.srt`/`.vtt`), and raw study notes—into a calm **Editorial Notebook Workspace** powered by hybrid `pgvector` + full-text RAG retrieval, citation-backed structured notes with `#FFD84D` highlights, Active Recall 3D flashcards with mastery tracking, diagnostic MCQ quizzes with per-option rationales, and a strict-grounded streaming AI Study Tutor.
+
+---
+
+## Live Deployment
+
+| Component | Platform | Live Endpoint |
+| :--- | :--- | :--- |
+| **Frontend Web App** | Cloudflare Workers (`vinext` + `@vinext/cloudflare`) | https://learnloop-web.parth1404.workers.dev |
+| **Backend API** | Render Web Service (`US Virginia/Oregon` region) | https://learnloop-jw9o.onrender.com (`GET` & `HEAD /health`) |
+| **Anti-Sleep Keep-Alive** | Cloudflare Cron Worker (`*/10 * * * *`) + GitHub Actions backup (`*/12 * * * *`) | https://learnloop-keepalive.parth1404.workers.dev |
 
 ---
 
 ## Architecture Overview
 
-- **Frontend (`frontend/`)**: Next.js (App Router, TypeScript, Tailwind CSS) configured for both **Cloudflare Workers (`vinext` + `cf`)** and **Vercel**, combining **Google Stitch** screen layouts & `DESIGN.md` tokens with **Vengeance UI** & Framer Motion micro-interactions.
-- **Backend (`backend/`)**: Python **FastAPI** (`uv`-managed) ready for **Google Cloud Run** (`Dockerfile` / `cloudbuild.yaml`) or **Render** with CORS enabled for `localhost`, `*.workers.dev`, `*.pages.dev`, and `*.vercel.app`, running a lightweight ingestion cascade (`youtube-transcript-api` + `yt-dlp` fallback, `pymupdf` + Gemini Multimodal OCR fallback, `python-pptx`, `python-docx`) and a **LiteLLM** multi-provider router (`Gemini 2.5 Flash` primary -> `Groq Llama 3.3 70B` -> `OpenAI gpt-4o-mini`) with Pydantic repair loops.
-- **Database & Auth (`supabase/`)**: **Supabase PostgreSQL + `pgvector`** (768-dim Gemini embeddings + `tsvector` Hybrid RRF retrieval) + **Supabase Auth** paired with a zero-barrier **Guest Studio & Pre-Seeded Demo Workspace**.
-- **Prompt Registry (`prompts/`)**: Versioned Markdown prompt specs (`v1.0.0`), XML `<source_corpus>` anti-injection fences, and automated `pytest` regression tests.
+- **Frontend (`frontend/`)**: Next.js 15 App Router (TypeScript, Tailwind CSS v4) built for **Cloudflare Workers (`vinext`)** and Vercel:
+  - **Editorial Notebook + Hybrid Vengeance UI ([DESIGN.md](frontend/DESIGN.md))**: Warm archival paper light mode (`#FCFBF7`) & warm drafting charcoal dark mode (`#141413`), strict 1px borders (`#DAD6C8` / `#36332D`), `Newsreader` headings + `IBM Plex Sans` (`16px` / `1.65`) + `IBM Plex Mono`, `~70ch` note measure, cobalt `[1]` citations, paired with `AnimatedRays`, `SpotlightNavbar`, `GlowBorderCard`, `RadialGlowButton`, and Framer Motion 3D flashcards.
+  - **Same-Origin Edge API Proxy ([route.ts](frontend/src/app/api/backend/%5B...path%5D/route.ts), [api.ts](frontend/src/lib/api.ts))**: Routes deployed browser traffic through `/api/backend/*` on Cloudflare Workers to prevent cross-origin preflight drops and third-party network blocks, with `90s` request timeouts, transient `502`/`503`/`504` retries, and clear API error diagnostics.
+  - **Authentication**: Dedicated `/signin` page, `/login` redirect, `/auth/callback` with open-redirect sanitization (`sanitizeRedirectPath`), Password / Sign Up / Magic Link / Google OAuth, guest-to-account notebook claiming (`claimGuestStudySets`), and live session Sign Out.
+- **Backend (`backend/`)**: Python **FastAPI** (`uv`-managed, Docker/Render/Cloud Run ready) with CORS-safe exception wrapping (`_JsonExceptionMiddleware` in [main.py](backend/app/main.py)), `GET`/`HEAD /health` ([health.py](backend/app/routers/health.py)), and `slowapi` rate limits:
+  - **Multi-Stage YouTube & Document Ingestion ([youtube.py](backend/app/services/ingestion/youtube.py), [documents.py](backend/app/services/ingestion/documents.py))**:
+    1. Non-blocking `youtube-transcript-api` (`asyncio.wait_for(..., timeout=7.0)`) + `yt-dlp` subtitle fallback (both support optional `YOUTUBE_PROXY_URL`).
+    2. YouTube oEmbed check (`fetch_youtube_oembed`) to resolve exact lecture titles and catch deleted/private URLs (`VIDEO_UNAVAILABLE`).
+    3. **Free Gemini Video URL Fallback (`fallback_youtube_with_gemini`)**: Passes public YouTube URLs to `gemini-3.5-flash-lite` via `fileData.fileUri` (`fps: 0.05`, `MEDIA_RESOLUTION_LOW`) inside Google's network, bypassing cloud datacenter `IpBlocked` errors with zero paid proxy required.
+    4. Guided **Paste Transcript / .SRT** fallback UI if a video is private, restricted, or has no key configured.
+    5. Document parsers (`pymupdf` + Gemini multimodal OCR fallback under 50 chars/page, `python-pptx` slides + speaker notes, `python-docx`, and `.srt`/`.vtt`/`.txt`).
+  - **LiteLLM Multi-Provider Router ([llm_router.py](backend/app/services/llm_router.py))**: Async failover (`gemini/gemini-3.5-flash-lite` primary → `groq/llama-3.3-70b-versatile` → `openai/gpt-4o-mini`), optional UI BYOK keys, 2-attempt Pydantic JSON validation repair, SSE chat streaming, and 768-dim Gemini embeddings with full-text search degradation.
+- **Database & Auth (`supabase/`)**: **Supabase PostgreSQL + `pgvector`** (768-dim HNSW + `tsvector` GIN hybrid RRF retrieval via `match_study_chunks`), strict RLS policies, and a pre-seeded demo Study Set.
+- **Prompt Registry (`prompts/`)**: Versioned Markdown prompt specs (`v1.0.0`, [prompts/README.md](prompts/README.md)), XML `<source_corpus>` anti-injection fences, and automated `pytest` regression tests.
+- **Infrastructure & Anti-Sleep (`infra/`, `.github/workflows/`)**: [worker.js](infra/keepalive-worker/worker.js) Cloudflare Cron Worker (`*/10 * * * *`), [keepalive.yml](.github/workflows/keepalive.yml) GitHub Actions backup ping (`*/12 * * * *`), and [ci.yml](.github/workflows/ci.yml) automated CI gate.
 
 ---
 
 ## Quick Local Setup
 
 ### 1. Supabase Database
-Run [001_init_learnloop.sql](supabase/migrations/001_init_learnloop.sql), [002_seed_demo_studyset.sql](supabase/migrations/002_seed_demo_studyset.sql), and [003_security_and_rls_hardening.sql](supabase/migrations/003_security_and_rls_hardening.sql) in your Supabase SQL Editor (or via Supabase MCP/CLI migrations). In **Supabase Auth -> URL Configuration**, include `http://localhost:3000/auth/callback` and your live Cloudflare Workers `/auth/callback` URL.
+Run [001_init_learnloop.sql](supabase/migrations/001_init_learnloop.sql), [002_seed_demo_studyset.sql](supabase/migrations/002_seed_demo_studyset.sql), and [003_security_and_rls_hardening.sql](supabase/migrations/003_security_and_rls_hardening.sql) in your Supabase SQL Editor. In **Supabase Auth → URL Configuration**, allow `http://localhost:3000/auth/callback` and your live `/auth/callback` URL.
 
 ### 2. Backend (`FastAPI`)
-```bash
+```powershell
 cd backend
 cp .env.example .env
-# Fill SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, GEMINI_API_KEY (SUPABASE_JWT_SECRET optional for ES256 JWKS)
+# Fill SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, GEMINI_API_KEY
+# (SUPABASE_JWT_SECRET optional for ES256 JWKS; YOUTUBE_PROXY_URL optional)
 uv sync
 uv run uvicorn app.main:app --reload --port 8000
 ```
 
-### 3. Frontend (`Next.js` / `vinext` on Cloudflare Workers)
-```bash
+### 3. Frontend (`Next.js` / `vinext`)
+```powershell
 cd frontend
 cp .env.example .env.local
-# Fill NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, CLOUDFLARE_ACCOUNT_ID
+# Fill NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY
+# NEXT_PUBLIC_API_BASE_URL defaults to http://localhost:8000 for local dev
 pnpm install
 pnpm dev
 ```
@@ -44,27 +67,30 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Automated Quality Gates
 
-```bash
-# Backend & Prompt Tests
-cd backend && uv run pytest tests/ -v
-cd ../prompts && uv run --project ../backend pytest tests/test_prompts.py -v
+```powershell
+# Backend (23 tests) & Prompt (9 tests) suites
+cd backend
+uv run pytest tests/ -v
+uv run pytest ../prompts/tests/test_prompts.py -v
 
-# Frontend Typecheck, Lint, Unit Tests & Production Builds (Next.js + Cloudflare vinext)
-cd ../frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm run build:vinext
+# Frontend Typecheck, ESLint, Vitest (7 tests), Next.js build & Cloudflare vinext build
+cd ..\frontend
+pnpm typecheck; pnpm lint; pnpm test; pnpm build; pnpm run build:vinext
 ```
 
 ---
 
-## Deployment & Hackathon Submission Checklist
+## Deployment & Region Notes
 
-- **1. Backend First on Google Cloud Run (`Dockerfile` / `cloudbuild.yaml`, Always Free `us-central1`):**
+### 1. Backend (Render or Google Cloud Run — **Use a US Region**)
+> **Important:** Google restricts free-tier Gemini Developer API calls (`400 FAILED_PRECONDITION: User location is not supported`) in EU/EEA and certain non-US regions. Always host the backend in a **US region** (**Oregon (`US West`)**, **Virginia (`US East`)**, **Ohio**, or Cloud Run **`us-central1`**) so both AI generation and the free Gemini YouTube fallback work automatically.
+
+- **Render (Docker / Python, see [render.yaml](backend/render.yaml)):**
+  - Connect repo (`Dockerfile` at repo root, or `rootDir: backend` with `pip install -r requirements.txt` & `uvicorn app.main:app --host 0.0.0.0 --port $PORT`).
+  - Set `APP_ENV=production`, `FRONTEND_URL=https://learnloop-web.parth1404.workers.dev`, `CORS_ORIGIN_REGEX=^https://.*\.(vercel\.app|workers\.dev|pages\.dev)$`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`, `PRIMARY_LLM_MODEL=gemini/gemini-3.5-flash-lite`.
+- **Google Cloud Run ([Dockerfile](Dockerfile) / [cloudbuild.yaml](cloudbuild.yaml), `us-central1`):**
   ```powershell
-  # Install Google Cloud CLI once if missing:
-  winget install --exact --id Google.CloudSDK
-  gcloud auth login
   gcloud config set project <YOUR_GCP_PROJECT_ID>
-
-  # From repository root (builds ./Dockerfile with 1Gi memory, max 3 instances, SSE 300s timeout):
   gcloud run deploy learnloop-api `
     --source . `
     --region us-central1 `
@@ -76,18 +102,21 @@ cd ../frontend && pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm
     --concurrency 20 `
     --timeout 300 `
     --cpu-boost `
-    --set-env-vars "APP_ENV=production,SUPABASE_URL=<YOUR_SUPABASE_URL>,SUPABASE_SERVICE_ROLE_KEY=<YOUR_SECRET_KEY>,GEMINI_API_KEY=<YOUR_GEMINI_KEY>"
+    --set-env-vars "APP_ENV=production,FRONTEND_URL=https://learnloop-web.parth1404.workers.dev,SUPABASE_URL=<YOUR_SUPABASE_URL>,SUPABASE_SERVICE_ROLE_KEY=<YOUR_SECRET_KEY>,GEMINI_API_KEY=<YOUR_GEMINI_KEY>"
   ```
-- **Alternative Backend (Render):** Deploy from repository root (`./Dockerfile` or `pip install -r backend/requirements.txt` with start command `cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT`, see [render.yaml](backend/render.yaml)).
-- **2. Frontend on Cloudflare Workers (`vinext` + `cf`):**
+
+### 2. Frontend on Cloudflare Workers (`vinext` + `cf`)
+- Set Cloudflare Workers Build environment variables:
+  - `NEXT_PUBLIC_API_BASE_URL` = your live US backend URL (e.g. `https://learnloop-jw9o.onrender.com`)
+  - `NEXT_PUBLIC_SITE_URL` = `https://learnloop-web.parth1404.workers.dev`
+  - `NEXT_PUBLIC_SUPABASE_URL` & `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- Local CLI deploy alternative:
   ```powershell
   cd frontend
   pnpm exec cf auth login
-  # Set production Cloud Run API & Workers site URLs before deploy:
-  # $env:NEXT_PUBLIC_API_BASE_URL="https://learnloop-api-<hash>.us-central1.run.app"
-  # $env:NEXT_PUBLIC_SITE_URL="https://learnloop-web.<your-subdomain>.workers.dev"
   pnpm run deploy:vinext
   ```
-- **Alternative Frontend (Vercel):** Deploy `frontend/` to Vercel with `NEXT_PUBLIC_API_BASE_URL` pointing to your live Cloud Run / Render API URL.
-- **GitHub Repository:** Complete monorepo (`frontend/`, `backend/`, `prompts/`, `supabase/`).
-- **LinkedIn Showcase:** Project overview, problem solved, architecture stack, screenshots/demo video, and live links.
+
+### 3. Keep-Alive Anti-Sleep Worker (`infra/keepalive-worker/worker.js`)
+- Deploy [worker.js](infra/keepalive-worker/worker.js) on Cloudflare Workers with Cron Trigger `*/10 * * * *` and plain-text binding `RENDER_HEALTH_URL` set to `<YOUR_BACKEND_URL>/health`.
+- Backup cron runs automatically via [keepalive.yml](.github/workflows/keepalive.yml) (`*/12 * * * *`).
