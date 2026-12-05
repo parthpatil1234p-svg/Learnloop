@@ -1,4 +1,4 @@
-const DEFAULT_TARGET_URL = "https://learnloop-t9b1.onrender.com/health";
+const DEFAULT_TARGET_URL = "https://learnloop-jw9o.onrender.com/health";
 
 async function pingRenderHealth(targetUrl) {
   const startedAt = Date.now();
