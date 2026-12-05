@@ -4,12 +4,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+import httpx
 from youtube_transcript_api import (
     IpBlocked,
     NoTranscriptFound,
     PoTokenRequired,
     RequestBlocked,
     TranscriptsDisabled,
+    VideoUnavailable,
     YouTubeRequestFailed,
     YouTubeTranscriptApi,
 )
@@ -20,6 +22,9 @@ from app.services.ingestion.chunker import SourceSegment
 
 _YOUTUBE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
 _VTT_TIMESTAMP_RE = re.compile(r"^(\d{2}:)?\d{2}:\d{2}\.\d{3}\s+-->")
+_GEMINI_LINE_RE = re.compile(
+    r"^\s*(?:[-*]\s*)?\[(\d{1,2}:\d{2}(?::\d{2})?(?:\s*[-–]\s*\d{1,2}:\d{2}(?::\d{2})?)?)\]\s*(.+)$"
+)
 
 
 @dataclass(frozen=True)
@@ -102,8 +107,9 @@ def _try_yt_dlp_subtitles(video_url: str) -> tuple[str | None, list[SourceSegmen
     except ImportError:
         return None, []
 
+    settings = get_settings()
     with tempfile.TemporaryDirectory() as tmpdir:
-        ydl_opts = {
+        ydl_opts: dict[str, object] = {
             "skip_download": True,
             "writesubtitles": True,
             "writeautomaticsub": True,
@@ -116,8 +122,10 @@ def _try_yt_dlp_subtitles(video_url: str) -> tuple[str | None, list[SourceSegmen
             "retries": 0,
             "extractor_retries": 0,
             "fragment_retries": 0,
-            "extractor_args": {"youtube": {"player_client": ["android_vr", "tv"]}},
+            "extractor_args": {"youtube": {"player_client": ["android_vr"]}},
         }
+        if settings.youtube_proxy_url:
+            ydl_opts["proxy"] = settings.youtube_proxy_url
         try:
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                 info = ydl.extract_info(video_url, download=True)
@@ -187,8 +195,22 @@ def extract_youtube_transcript(url: str, custom_title: str | None = None) -> You
                 title=title,
                 segments=segments,
             )
+    except VideoUnavailable:
+        return YouTubeExtractionResult(
+            video_id=video_id,
+            status="needs_transcript",
+            title=title,
+            segments=[],
+            error_code="VIDEO_UNAVAILABLE",
+            error_message=(
+                "This YouTube video appears private, deleted, or unavailable. "
+                "Verify the link or paste the transcript manually below."
+            ),
+        )
     except (IpBlocked, RequestBlocked, PoTokenRequired) as exc:
-        yt_title, fallback_segments = _try_yt_dlp_subtitles(f"https://www.youtube.com/watch?v={video_id}")
+        yt_title, fallback_segments = _try_yt_dlp_subtitles(
+            f"https://www.youtube.com/watch?v={video_id}"
+        )
         if fallback_segments:
             return YouTubeExtractionResult(
                 video_id=video_id,
@@ -239,4 +261,185 @@ def extract_youtube_transcript(url: str, custom_title: str | None = None) -> You
         segments=[],
         error_code="EMPTY_TRANSCRIPT",
         error_message="Transcript came back empty. Paste the transcript text to proceed.",
+    )
+
+
+def parse_gemini_timestamped_transcript(raw_text: str) -> list[SourceSegment]:
+    """Parse Gemini `[MM:SS-MM:SS] ...` study transcript output into citation-ready SourceSegments."""
+    segments: list[SourceSegment] = []
+    current_locator: str | None = None
+    buffer: list[str] = []
+
+    for raw_line in raw_text.splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        match = _GEMINI_LINE_RE.match(line)
+        if match:
+            if current_locator and buffer:
+                segments.append(SourceSegment(locator=current_locator, text=" ".join(buffer)))
+            current_locator = match.group(1).replace(" ", "")
+            buffer = [match.group(2).strip()]
+        elif current_locator:
+            buffer.append(line)
+        else:
+            buffer.append(line)
+
+    if buffer:
+        segments.append(SourceSegment(locator=current_locator or "Video Lecture", text=" ".join(buffer)))
+
+    return [seg for seg in segments if seg.text.strip()]
+
+
+async def fetch_youtube_oembed(video_id: str) -> tuple[str | None, bool]:
+    """Check public video availability and fetch exact YouTube title via oEmbed."""
+    try:
+        async with httpx.AsyncClient(timeout=3.5) as client:
+            resp = await client.get(
+                "https://www.youtube.com/oembed",
+                params={"url": f"https://www.youtube.com/watch?v={video_id}", "format": "json"},
+            )
+        if resp.status_code in {401, 403, 404}:
+            return None, True
+        if resp.status_code == 200:
+            data = resp.json()
+            title = str(data.get("title") or "").strip() or None
+            return title, False
+    except Exception:
+        pass
+    return None, False
+
+
+async def _transcribe_youtube_with_gemini(
+    video_id: str,
+    *,
+    api_key: str,
+    model: str = "gemini-3.5-flash-lite",
+) -> tuple[list[SourceSegment], bool]:
+    """
+    Use Gemini's native public YouTube URL understanding (`fileData.fileUri`) inside Google's
+    network as a free server-side fallback when cloud datacenter IPs trigger `IpBlocked`.
+    """
+    endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    payload = {
+        "contents": [
+            {
+                "parts": [
+                    {
+                        "fileData": {"fileUri": f"https://www.youtube.com/watch?v={video_id}"},
+                        "videoMetadata": {"fps": 0.05, "startOffset": "0s", "endOffset": "1200s"},
+                    },
+                    {
+                        "text": (
+                            "Extract detailed, chronological study transcript notes from the spoken audio and key visual "
+                            "formulas/slides in this lecture. Format each 1-2 minute section on its own line starting strictly with:\n"
+                            "[MM:SS-MM:SS] <detailed explanation, definitions, equations, and examples covered in that span>"
+                        )
+                    },
+                ]
+            }
+        ],
+        "generationConfig": {
+            "mediaResolution": "MEDIA_RESOLUTION_LOW",
+            "temperature": 0.1,
+            "maxOutputTokens": 4096,
+        },
+    }
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            resp = await client.post(endpoint, params={"key": api_key}, json=payload)
+        if resp.status_code == 403:
+            return [], True
+        if resp.status_code != 200:
+            return [], False
+        data = resp.json()
+        candidates = data.get("candidates") or []
+        if not candidates:
+            return [], False
+        parts = (candidates[0].get("content") or {}).get("parts") or []
+        raw_text = "\n".join(str(p.get("text") or "") for p in parts if isinstance(p, dict)).strip()
+        if not raw_text:
+            return [], False
+        return parse_gemini_timestamped_transcript(raw_text), False
+    except Exception:
+        return [], False
+
+
+async def fallback_youtube_with_gemini(
+    result: YouTubeExtractionResult,
+    *,
+    custom_title: str | None = None,
+    byok_api_key: str | None = None,
+) -> YouTubeExtractionResult:
+    """
+    Enrich blocked/captionless public YouTube results via oEmbed availability + Gemini native
+    YouTube URL transcription so public lectures succeed on cloud hosts without paid proxies.
+    """
+    if result.status == "ready" or result.error_code == "VIDEO_UNAVAILABLE":
+        return result
+
+    oembed_title, oembed_unavailable = await fetch_youtube_oembed(result.video_id)
+    resolved_title = custom_title or oembed_title or result.title
+    if oembed_unavailable:
+        return YouTubeExtractionResult(
+            video_id=result.video_id,
+            status="needs_transcript",
+            title=resolved_title,
+            segments=[],
+            error_code="VIDEO_UNAVAILABLE",
+            error_message=(
+                "This YouTube video appears private, deleted, or unavailable. "
+                "Verify the link or paste the transcript manually below."
+            ),
+        )
+
+    settings = get_settings()
+    api_key = byok_api_key or settings.gemini_api_key
+    if not api_key:
+        return YouTubeExtractionResult(
+            video_id=result.video_id,
+            status=result.status,
+            title=resolved_title,
+            segments=result.segments,
+            error_code=result.error_code,
+            error_message=result.error_message,
+        )
+
+    gemini_model = (
+        settings.primary_llm_model.split("/", 1)[1]
+        if settings.primary_llm_model.startswith("gemini/")
+        else "gemini-3.5-flash-lite"
+    )
+    segments, gem_unavailable = await _transcribe_youtube_with_gemini(
+        result.video_id,
+        api_key=api_key,
+        model=gemini_model,
+    )
+    if gem_unavailable:
+        return YouTubeExtractionResult(
+            video_id=result.video_id,
+            status="needs_transcript",
+            title=resolved_title,
+            segments=[],
+            error_code="VIDEO_UNAVAILABLE",
+            error_message=(
+                "This YouTube video is private, age/region-restricted, or unavailable to Gemini. "
+                "Paste the transcript or upload captions manually below."
+            ),
+        )
+    if segments:
+        return YouTubeExtractionResult(
+            video_id=result.video_id,
+            status="ready",
+            title=resolved_title,
+            segments=segments,
+        )
+
+    return YouTubeExtractionResult(
+        video_id=result.video_id,
+        status=result.status,
+        title=resolved_title,
+        segments=result.segments,
+        error_code=result.error_code,
+        error_message=result.error_message,
     )

@@ -73,6 +73,55 @@ def test_youtube_ip_block_returns_needs_transcript(monkeypatch: pytest.MonkeyPat
     assert res.title == "Demo Video"
 
 
+async def test_gemini_youtube_fallback_recovers_blocked_public_video(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.services.ingestion.youtube import (
+        YouTubeExtractionResult,
+        fallback_youtube_with_gemini,
+        parse_gemini_timestamped_transcript,
+    )
+
+    parsed = parse_gemini_timestamped_transcript(
+        "[00:00-01:20] Neurons take weighted inputs.\nAdditional line.\n[01:20-03:00] Backpropagation updates weights."
+    )
+    assert len(parsed) == 2
+    assert parsed[0].locator == "00:00-01:20"
+    assert "Additional line." in parsed[0].text
+    assert parsed[1].locator == "01:20-03:00"
+
+    blocked = YouTubeExtractionResult(
+        video_id="aircAruvnKk",
+        status="needs_transcript",
+        title="YouTube Lecture (aircAruvnKk)",
+        segments=[],
+        error_code="YOUTUBE_IP_BLOCKED",
+        error_message="Blocked",
+    )
+
+    async def fake_oembed(_vid: str) -> tuple[str | None, bool]:
+        return "But what is a neural network?", False
+
+    async def fake_gemini(_vid: str, *, api_key: str, model: str = "gemini-3.5-flash-lite"):  # type: ignore[no-untyped-def]
+        assert api_key == "test-gemini-key"
+        return [SourceSegment(locator="00:00-02:00", text="Weighted sums feeding into sigmoid activations.")], False
+
+    monkeypatch.setattr("app.services.ingestion.youtube.fetch_youtube_oembed", fake_oembed)
+    monkeypatch.setattr("app.services.ingestion.youtube._transcribe_youtube_with_gemini", fake_gemini)
+
+    recovered = await fallback_youtube_with_gemini(blocked, byok_api_key="test-gemini-key")
+    assert recovered.status == "ready"
+    assert recovered.title == "But what is a neural network?"
+    assert len(recovered.segments) == 1
+    assert recovered.error_code is None
+
+    async def fake_oembed_missing(_vid: str) -> tuple[str | None, bool]:
+        return None, True
+
+    monkeypatch.setattr("app.services.ingestion.youtube.fetch_youtube_oembed", fake_oembed_missing)
+    unavailable = await fallback_youtube_with_gemini(blocked, byok_api_key="test-gemini-key")
+    assert unavailable.status == "needs_transcript"
+    assert unavailable.error_code == "VIDEO_UNAVAILABLE"
+
+
 def test_pptx_extraction_reads_slides_and_speaker_notes() -> None:
     prs = Presentation()
     slide = prs.slides.add_slide(prs.slide_layouts[1])

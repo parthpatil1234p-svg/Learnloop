@@ -13,6 +13,7 @@ from app.services.ingestion.youtube import (
     YouTubeExtractionResult,
     extract_youtube_transcript,
     extract_youtube_video_id,
+    fallback_youtube_with_gemini,
 )
 from app.services.llm_router import ByokOverride
 from app.services.study_store import (
@@ -57,7 +58,7 @@ async def ingest_youtube_source(
             asyncio.to_thread(
                 extract_youtube_transcript, payload.url, custom_title=payload.title
             ),
-            timeout=10.0,
+            timeout=7.0,
         )
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
@@ -80,6 +81,20 @@ async def ingest_youtube_source(
             detail=f"YouTube caption extractor encountered an unexpected error ({type(exc).__name__}). Paste the transcript manually to continue.",
         ) from exc
 
+    used_gemini_fallback = False
+    if result.status == "needs_transcript" and result.error_code != "VIDEO_UNAVAILABLE":
+        gemini_byok_key = (
+            byok.api_key
+            if byok and byok.api_key and (not byok.provider or byok.provider.lower() == "gemini")
+            else None
+        )
+        result = await fallback_youtube_with_gemini(
+            result,
+            custom_title=payload.title,
+            byok_api_key=gemini_byok_key,
+        )
+        used_gemini_fallback = result.status == "ready"
+
     client = require_supabase()
     inserted = (
         client.table("sources")
@@ -92,7 +107,10 @@ async def ingest_youtube_source(
                 "status": "processing" if result.status == "ready" else "needs_transcript",
                 "error_code": result.error_code,
                 "error_message": result.error_message,
-                "metadata": {"video_id": result.video_id},
+                "metadata": {
+                    "video_id": result.video_id,
+                    **({"extraction_fallback": "gemini-youtube-uri"} if used_gemini_fallback else {}),
+                },
             }
         )
         .execute()

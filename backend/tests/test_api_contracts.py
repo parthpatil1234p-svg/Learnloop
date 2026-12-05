@@ -137,6 +137,11 @@ def test_youtube_ingest_timeout_falls_back_to_needs_transcript(monkeypatch) -> N
 
     monkeypatch.setattr("app.routers.sources.asyncio.wait_for", timeout_wait_for)
 
+    async def passthrough_fallback(res, **_kwargs):  # type: ignore[no-untyped-def]
+        return res
+
+    monkeypatch.setattr("app.routers.sources.fallback_youtube_with_gemini", passthrough_fallback)
+
     inserted_rows: list[dict] = []
 
     class FakeInsertQuery:
