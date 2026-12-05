@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { CheckCircle2, Eye, EyeOff, KeyRound, X } from "lucide-react";
-import { useDialogDismiss } from "@/hooks/useDialogDismiss";
+import { useModalDialog } from "@/hooks/useDialogDismiss";
 import { getByokSettings, saveByokSettings } from "@/lib/api";
 
 interface SettingsModalProps {
@@ -15,7 +15,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
   const [apiKey, setApiKey] = useState("");
   const [showKey, setShowKey] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
-  const handleBackdropClick = useDialogDismiss(open, onClose);
+  const { dialogRef, handleCancel, handleBackdropClick } = useModalDialog(open, onClose);
 
   useEffect(() => {
     if (open) {
@@ -37,14 +37,14 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
   };
 
   return (
-    <div
+    <dialog
+      ref={dialogRef}
+      onCancel={handleCancel}
       onClick={handleBackdropClick}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4"
-      role="dialog"
-      aria-modal="true"
       aria-labelledby="byok-title"
+      className="m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-[8px] border border-outline-variant bg-surface-container p-0 text-on-surface"
     >
-      <div className="w-full max-w-md rounded-[8px] border border-outline-variant bg-surface-container p-6">
+      <div className="p-6">
         <div className="mb-4 flex items-center justify-between border-b border-outline-variant pb-3">
           <div className="flex items-center gap-2">
             <KeyRound className="h-4 w-4 text-primary" strokeWidth={1.5} />
@@ -70,9 +70,9 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
           <div>
             <label
               htmlFor="byok-provider"
-              className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-on-surface-variant"
+              className="mb-1.5 block text-xs font-medium text-on-surface-variant"
             >
-              Preferred Provider
+              Preferred provider
             </label>
             <select
               id="byok-provider"
@@ -89,9 +89,9 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
           <div>
             <label
               htmlFor="byok-key"
-              className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-on-surface-variant"
+              className="mb-1.5 block text-xs font-medium text-on-surface-variant"
             >
-              Optional Custom API Key
+              Optional custom API key
             </label>
             <div className="relative">
               <input
@@ -143,6 +143,6 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
           </div>
         </form>
       </div>
-    </div>
+    </dialog>
   );
 }

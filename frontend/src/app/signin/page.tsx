@@ -58,7 +58,7 @@ function SignInContent() {
         <div className="flex flex-wrap items-center gap-4 pt-1">
           <Link
             href={guestContinueHref}
-            className="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-secondary hover:underline"
+            className="inline-flex min-h-7 items-center gap-1.5 py-1 font-mono text-xs font-medium text-secondary hover:underline"
           >
             <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.5} />
             <span>Continue without signing in</span>
@@ -93,10 +93,11 @@ export default function SignInPage() {
             </Link>
             <Link
               href="/"
-              className="hidden items-center gap-1.5 text-xs font-medium text-on-surface-variant transition hover:text-on-surface sm:inline-flex"
+              className="inline-flex min-h-8 items-center gap-1.5 px-1.5 text-xs font-medium text-on-surface-variant transition hover:text-on-surface"
             >
-              <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.5} />
-              <span>Back to Workbench</span>
+              <ArrowLeft className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+              <span className="sm:hidden">Back</span>
+              <span className="hidden sm:inline">Back to Workbench</span>
             </Link>
           </div>
 

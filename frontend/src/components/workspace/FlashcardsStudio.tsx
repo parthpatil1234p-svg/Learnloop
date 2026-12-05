@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { motion } from "framer-motion";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   CheckCircle2,
   ChevronLeft,
@@ -29,6 +29,7 @@ interface FlashcardsStudioProps {
   artifacts: StudyArtifactRecord[];
   initialProgress: FlashcardProgressRecord[];
   hasReadySources: boolean;
+  isActive?: boolean;
   onArtifactCreated: (artifact: StudyArtifactRecord) => void;
   onCitationClick: (citation: CitationRef) => void;
 }
@@ -64,9 +65,13 @@ export function FlashcardsStudio({
   artifacts,
   initialProgress,
   hasReadySources,
+  isActive = true,
   onArtifactCreated,
   onCitationClick,
 }: FlashcardsStudioProps) {
+  const prefersReducedMotion = useReducedMotion();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
   const [cardCount, setCardCount] = useState<8 | 12 | 16>(8);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -107,8 +112,24 @@ export function FlashcardsStudio({
   );
 
   useEffect(() => {
+    if (!isActive) return;
+
     const onKeyDown = (e: KeyboardEvent) => {
-      if (["INPUT", "TEXTAREA", "SELECT"].includes((e.target as HTMLElement)?.tagName)) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const container = containerRef.current;
+      if (!container || container.offsetParent === null) return;
+      if (document.querySelector("dialog[open], [role='dialog']")) return;
+
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"].includes(target.tagName) ||
+          target.isContentEditable ||
+          (target.getAttribute("role") === "button" && target !== cardRef.current))
+      ) {
+        return;
+      }
+
       if (e.code === "Space") {
         e.preventDefault();
         setFlipped((f) => !f);
@@ -132,7 +153,7 @@ export function FlashcardsStudio({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [cards.length, handleRate]);
+  }, [cards.length, handleRate, isActive]);
 
   const handleGenerate = async () => {
     setLoading(true);
@@ -163,7 +184,7 @@ export function FlashcardsStudio({
   const activeStateMeta = RATING_BADGE[activeStateKey];
 
   return (
-    <div className="mx-auto w-full max-w-[70ch] space-y-6">
+    <div ref={containerRef} className="mx-auto w-full max-w-[70ch] space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-outline-variant bg-surface-container p-4">
         <div className="flex items-center gap-2">
           <span className="font-mono text-xs text-on-surface-variant">Cards:</span>
@@ -249,7 +270,7 @@ export function FlashcardsStudio({
             </div>
             <div className="h-2 w-full overflow-hidden rounded-[4px] bg-surface-container-high">
               <div
-                className="h-full rounded-[4px] bg-tertiary transition-all duration-300"
+                className="h-full rounded-[4px] bg-tertiary transition-[width] duration-300"
                 style={{ width: `${masteryPct}%` }}
               />
             </div>
@@ -258,15 +279,24 @@ export function FlashcardsStudio({
           {/* Physical Index Card with Thin Top Rule */}
           <div className="perspective-[1200px]">
             <motion.div
+              ref={cardRef}
               role="button"
               tabIndex={0}
               aria-label="Flip flashcard"
               onClick={() => setFlipped((f) => !f)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") setFlipped((f) => !f);
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setFlipped((f) => !f);
+                }
               }}
               animate={{ rotateY: flipped ? 180 : 0 }}
-              transition={{ type: "spring", stiffness: 240, damping: 24 }}
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0 }
+                  : { type: "spring", stiffness: 240, damping: 24 }
+              }
               style={{ transformStyle: "preserve-3d" }}
               className="relative min-h-[280px] w-full cursor-pointer select-none"
             >
@@ -316,7 +346,7 @@ export function FlashcardsStudio({
                         e.stopPropagation();
                         setShowHint((h) => !h);
                       }}
-                      className="inline-flex items-center gap-1.5 font-medium text-secondary hover:underline"
+                      className="inline-flex min-h-6 items-center gap-1.5 py-0.5 font-medium text-secondary hover:underline"
                     >
                       <Eye className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
                       <span>{showHint ? activeCard.hint : "Show Hint"}</span>

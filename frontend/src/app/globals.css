@@ -278,6 +278,15 @@ a[href] {
   }
 }
 
+/* Native modal dialog backdrop (works reliably across light/dark without custom property lookup gaps) */
+dialog::backdrop {
+  background: rgba(17, 19, 24, 0.45);
+}
+
+.dark dialog::backdrop {
+  background: rgba(10, 10, 9, 0.72);
+}
+
 /* Subtle archival scrollbar */
 ::-webkit-scrollbar {
   width: 6px;

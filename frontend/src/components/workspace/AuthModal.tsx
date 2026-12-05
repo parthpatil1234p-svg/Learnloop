@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowUpRight, LogIn, X } from "lucide-react";
-import { useDialogDismiss } from "@/hooks/useDialogDismiss";
+import { useModalDialog } from "@/hooks/useDialogDismiss";
 import { AuthPanel } from "./AuthPanel";
 
 interface AuthModalProps {
@@ -14,21 +14,21 @@ interface AuthModalProps {
 
 export function AuthModal({ open, onClose, onAuthSuccess }: AuthModalProps) {
   const pathname = usePathname() || "/";
-  const handleBackdropClick = useDialogDismiss(open, onClose);
+  const { dialogRef, handleCancel, handleBackdropClick } = useModalDialog(open, onClose);
 
   if (!open) return null;
 
   const fullPageHref = `/signin?next=${encodeURIComponent(pathname)}`;
 
   return (
-    <div
+    <dialog
+      ref={dialogRef}
+      onCancel={handleCancel}
       onClick={handleBackdropClick}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4"
-      role="dialog"
-      aria-modal="true"
       aria-labelledby="auth-modal-title"
+      className="m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-[8px] border border-outline-variant bg-surface-container p-0 text-on-surface"
     >
-      <div className="w-full max-w-md rounded-[8px] border border-outline-variant bg-surface-container p-6">
+      <div className="p-6">
         <div className="mb-4 flex items-center justify-between gap-2 border-b border-outline-variant pb-3">
           <div className="flex min-w-0 items-center gap-2">
             <LogIn className="h-4 w-4 shrink-0 text-primary" strokeWidth={1.5} />
@@ -65,6 +65,6 @@ export function AuthModal({ open, onClose, onAuthSuccess }: AuthModalProps) {
           }}
         />
       </div>
-    </div>
+    </dialog>
   );
 }

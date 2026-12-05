@@ -378,9 +378,9 @@ export function AuthPanel({
         <div>
           <label
             htmlFor={`auth-email-${compact ? "modal" : "page"}`}
-            className="mb-1 block font-mono text-xs uppercase tracking-wider text-on-surface-variant"
+            className="mb-1 block text-xs font-medium text-on-surface-variant"
           >
-            Email Address
+            Email address
           </label>
           <input
             id={`auth-email-${compact ? "modal" : "page"}`}
@@ -399,7 +399,7 @@ export function AuthPanel({
             <div className="mb-1 flex items-center justify-between gap-2">
               <label
                 htmlFor={`auth-password-${compact ? "modal" : "page"}`}
-                className="font-mono text-xs uppercase tracking-wider text-on-surface-variant"
+                className="text-xs font-medium text-on-surface-variant"
               >
                 Password
               </label>
@@ -408,7 +408,7 @@ export function AuthPanel({
                   type="button"
                   disabled={resetLoading}
                   onClick={handleForgotPassword}
-                  className="font-mono text-[11px] text-secondary hover:underline disabled:opacity-50"
+                  className="inline-flex min-h-6 items-center px-1 font-mono text-[11px] text-secondary hover:underline disabled:opacity-50"
                 >
                   {resetLoading ? "Sending reset…" : "Forgot password?"}
                 </button>

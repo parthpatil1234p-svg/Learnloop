@@ -14,7 +14,7 @@ import {
   X,
   XCircle,
 } from "lucide-react";
-import { useDialogDismiss } from "@/hooks/useDialogDismiss";
+import { useModalDialog } from "@/hooks/useDialogDismiss";
 import { deleteSource, ingestFileSource, ingestTextSource, ingestYouTubeSource } from "@/lib/api";
 import type { SourceItem } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -42,10 +42,15 @@ export function SourcesRail({
   const [textTitle, setTextTitle] = useState("");
   const [textBody, setTextBody] = useState("");
   const [completingSourceId, setCompletingSourceId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [railError, setRailError] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const handleBackdropClick = useDialogDismiss(modalOpen, () => setModalOpen(false));
+  const { dialogRef, handleCancel, handleBackdropClick } = useModalDialog(modalOpen, () =>
+    setModalOpen(false)
+  );
 
   const openTranscriptCompletion = useCallback((src: SourceItem) => {
     setCompletingSourceId(src.id);
@@ -128,8 +133,17 @@ export function SourcesRail({
 
   const handleDelete = async (sourceId: string) => {
     if (isDemo) return;
-    await deleteSource(studySetId, sourceId);
-    await onSourcesChanged();
+    setRailError("");
+    setDeletingId(sourceId);
+    try {
+      await deleteSource(studySetId, sourceId);
+      setConfirmDeleteId(null);
+      await onSourcesChanged();
+    } catch (err) {
+      setRailError(err instanceof Error ? err.message : "Could not remove source");
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   const renderIcon = (type: SourceItem["source_type"]) => {
@@ -158,10 +172,18 @@ export function SourcesRail({
         </div>
 
         <div className="space-y-2.5">
+          {railError && (
+            <p className="flex items-start gap-2 rounded-[6px] border border-error/40 bg-error-container p-2.5 text-xs text-error">
+              <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+              <span>{railError}</span>
+            </p>
+          )}
           {sources.map((src, idx) => {
             const isHighlighted =
               highlightedSourceTitle &&
               src.title.toLowerCase().includes(highlightedSourceTitle.toLowerCase().slice(0, 16));
+            const isConfirmingDelete = confirmDeleteId === src.id;
+            const isDeleting = deletingId === src.id;
             return (
               <div
                 key={src.id}
@@ -199,9 +221,13 @@ export function SourcesRail({
                     {!isDemo && (
                       <button
                         type="button"
-                        onClick={() => handleDelete(src.id)}
+                        disabled={isDeleting}
+                        onClick={() =>
+                          setConfirmDeleteId((prev) => (prev === src.id ? null : src.id))
+                        }
                         aria-label={`Remove ${src.title}`}
-                        className="rounded-[4px] p-0.5 text-on-surface-variant opacity-0 transition hover:text-error group-hover:opacity-100"
+                        title="Remove source"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-outline-variant bg-surface-container-lowest text-on-surface-variant transition-colors hover:border-error/40 hover:bg-error-container hover:text-error disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
                       </button>
@@ -245,6 +271,31 @@ export function SourcesRail({
                     Paste Transcript / .SRT
                   </button>
                 )}
+
+                {isConfirmingDelete && !isDemo && (
+                  <div className="mt-2.5 flex items-center justify-between gap-2 rounded-[6px] border border-error/35 bg-error-container px-2.5 py-2">
+                    <span className="text-xs font-medium text-error">Remove source?</span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={isDeleting}
+                        onClick={() => setConfirmDeleteId(null)}
+                        className="min-h-7 rounded-[6px] border border-outline-variant bg-surface-container px-2.5 py-1 text-xs font-medium text-on-surface transition hover:bg-surface-container-high disabled:opacity-50"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isDeleting}
+                        onClick={() => handleDelete(src.id)}
+                        className="inline-flex min-h-7 items-center gap-1 rounded-[6px] border border-error bg-surface-container-lowest px-2.5 py-1 text-xs font-medium text-error transition hover:bg-error-container disabled:opacity-60"
+                      >
+                        {isDeleting && <Loader2 className="h-3 w-3 animate-spin" strokeWidth={1.5} />}
+                        <span>{isDeleting ? "Removing…" : "Confirm"}</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             );
           })}
@@ -273,14 +324,14 @@ export function SourcesRail({
       </div>
 
       {modalOpen && (
-        <div
+        <dialog
+          ref={dialogRef}
+          onCancel={handleCancel}
           onClick={handleBackdropClick}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4"
-          role="dialog"
-          aria-modal="true"
           aria-label="Add study source"
+          className="m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-[8px] border border-outline-variant bg-surface-container p-0 text-on-surface"
         >
-          <div className="w-full max-w-lg rounded-[8px] border border-outline-variant bg-surface-container p-6">
+          <div className="p-6">
             <div className="mb-4 flex items-center justify-between border-b border-outline-variant pb-3">
               <h3 className="font-serif text-xl font-semibold text-on-surface">
                 {completingSourceId ? "Complete YouTube Transcript" : "Add Study Material"}
@@ -328,10 +379,14 @@ export function SourcesRail({
             {tab === "youtube" && (
               <form onSubmit={handleYouTubeSubmit} className="space-y-4">
                 <div>
-                  <label className="mb-1.5 block font-mono text-xs uppercase tracking-wider text-on-surface-variant">
-                    YouTube Lecture Link
+                  <label
+                    htmlFor="source-youtube-url"
+                    className="mb-1.5 block text-xs font-medium text-on-surface-variant"
+                  >
+                    YouTube lecture link
                   </label>
                   <input
+                    id="source-youtube-url"
                     type="url"
                     required
                     value={youtubeUrl}
@@ -396,6 +451,7 @@ export function SourcesRail({
                 )}
                 <input
                   type="text"
+                  aria-label="Source title"
                   value={textTitle}
                   onChange={(e) => setTextTitle(e.target.value)}
                   placeholder="Source Title (e.g., Week 4 Lecture Transcript)"
@@ -404,6 +460,7 @@ export function SourcesRail({
                 <textarea
                   rows={6}
                   required
+                  aria-label="Study material transcript or notes"
                   value={textBody}
                   onChange={(e) => setTextBody(e.target.value)}
                   placeholder="Paste lecture transcript, textbook chapter, or notes here..."
@@ -420,7 +477,7 @@ export function SourcesRail({
               </form>
             )}
           </div>
-        </div>
+        </dialog>
       )}
     </aside>
   );

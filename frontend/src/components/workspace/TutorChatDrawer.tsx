@@ -151,7 +151,7 @@ export function TutorChatDrawer({
               aria-labelledby="tutor-general-label"
               onClick={() => setAllowGeneral((prev) => !prev)}
               className={cn(
-                "relative inline-flex h-5 w-9 shrink-0 items-center rounded-[6px] border transition-colors",
+                "relative inline-flex h-6 w-11 shrink-0 items-center rounded-[6px] border transition-colors",
                 allowGeneral
                   ? "border-primary bg-primary-container"
                   : "border-outline-variant bg-surface-container"
@@ -159,9 +159,9 @@ export function TutorChatDrawer({
             >
               <span
                 className={cn(
-                  "inline-block h-3.5 w-3.5 rounded-[4px] transition-transform",
+                  "inline-block h-4 w-4 rounded-[4px] transition-transform",
                   allowGeneral
-                    ? "translate-x-4 bg-on-primary"
+                    ? "translate-x-5 bg-on-primary"
                     : "translate-x-0.5 bg-on-surface-variant"
                 )}
               />
@@ -178,7 +178,7 @@ export function TutorChatDrawer({
               aria-labelledby="tutor-socratic-label"
               onClick={() => setSocraticMode((prev) => !prev)}
               className={cn(
-                "relative inline-flex h-5 w-9 shrink-0 items-center rounded-[6px] border transition-colors",
+                "relative inline-flex h-6 w-11 shrink-0 items-center rounded-[6px] border transition-colors",
                 socraticMode
                   ? "border-primary bg-primary-container"
                   : "border-outline-variant bg-surface-container"
@@ -186,9 +186,9 @@ export function TutorChatDrawer({
             >
               <span
                 className={cn(
-                  "inline-block h-3.5 w-3.5 rounded-[4px] transition-transform",
+                  "inline-block h-4 w-4 rounded-[4px] transition-transform",
                   socraticMode
-                    ? "translate-x-4 bg-on-primary"
+                    ? "translate-x-5 bg-on-primary"
                     : "translate-x-0.5 bg-on-surface-variant"
                 )}
               />
@@ -284,14 +284,15 @@ export function TutorChatDrawer({
         }}
         className="border-t border-outline-variant p-3"
       >
-        <div className="flex items-center gap-2 rounded-[6px] border border-outline-variant bg-surface-container px-3 py-1.5 focus-within:border-focus-ring">
+        <div className="flex items-center gap-2 rounded-[6px] border border-outline-variant bg-surface-container px-3 py-1.5 focus-within:border-focus-ring focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-focus-ring">
           <input
             type="text"
+            aria-label="Ask AI study tutor"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             disabled={!hasReadySources || streaming}
             placeholder={hasReadySources ? "Ask about your study sources..." : "Add a source first..."}
-            className="flex-1 bg-transparent text-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none disabled:text-disabled"
+            className="min-h-8 flex-1 bg-transparent py-1 text-sm text-on-surface outline-none placeholder:text-on-surface-variant disabled:text-disabled"
           />
           <button
             type="submit"

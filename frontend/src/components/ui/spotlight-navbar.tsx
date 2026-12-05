@@ -93,7 +93,7 @@ export function SpotlightNavbar({
       ref={navRef}
       aria-label="Primary sections"
       className={cn(
-        "relative hidden h-9 items-center overflow-hidden rounded-[6px] border border-outline-variant bg-surface-container-low px-1 md:flex",
+        "relative hidden h-9 items-center overflow-hidden rounded-[6px] border border-outline-variant bg-surface-container-low px-1 lg:flex",
         className
       )}
     >

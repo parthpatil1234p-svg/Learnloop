@@ -57,6 +57,28 @@ export default function StudyWorkspacePage() {
   const initializedPaneRef = useRef(false);
 
   useEffect(() => {
+    const initialTab = new URLSearchParams(window.location.search).get("tab");
+    if (initialTab === "notes" || initialTab === "flashcards" || initialTab === "quiz") {
+      setCenterTab(initialTab);
+      setMobilePane(initialTab);
+    }
+  }, []);
+
+  const selectCenterTab = useCallback((nextTab: CenterTab) => {
+    setCenterTab(nextTab);
+    setMobilePane(nextTab);
+    if (typeof window !== "undefined") {
+      const url = new URL(window.location.href);
+      if (nextTab === "notes") {
+        url.searchParams.delete("tab");
+      } else {
+        url.searchParams.set("tab", nextTab);
+      }
+      window.history.replaceState(null, "", url.toString());
+    }
+  }, []);
+
+  useEffect(() => {
     centerScrollRef.current?.scrollTo({ top: 0 });
   }, [centerTab, mobilePane]);
 
@@ -224,9 +246,10 @@ export default function StudyWorkspacePage() {
             aria-label={label}
             aria-pressed={mobilePane === id}
             onClick={() => {
-              setMobilePane(id);
               if (id === "notes" || id === "flashcards" || id === "quiz") {
-                setCenterTab(id);
+                selectCenterTab(id);
+              } else {
+                setMobilePane(id);
               }
             }}
             className={cn(
@@ -302,10 +325,7 @@ export default function StudyWorkspacePage() {
                   type="button"
                   role="tab"
                   aria-selected={centerTab === id}
-                  onClick={() => {
-                    setCenterTab(id);
-                    setMobilePane(id);
-                  }}
+                  onClick={() => selectCenterTab(id)}
                   className={cn(
                     "inline-flex min-h-9 items-center gap-2 rounded-[6px] border px-3.5 py-1.5 text-sm font-medium transition",
                     centerTab === id
@@ -374,6 +394,7 @@ export default function StudyWorkspacePage() {
                 artifacts={detail.artifacts}
                 initialProgress={detail.flashcard_progress}
                 hasReadySources={hasReadySources}
+                isActive={centerTab === "flashcards"}
                 onArtifactCreated={handleArtifactCreated}
                 onCitationClick={handleCitationClick}
               />

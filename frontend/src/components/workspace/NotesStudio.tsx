@@ -131,6 +131,7 @@ export function NotesStudio({
         <div className="flex flex-col gap-2 sm:flex-row">
           <input
             type="text"
+            aria-label="Optional focus topic"
             value={focusTopic}
             onChange={(e) => setFocusTopic(e.target.value)}
             placeholder="Optional focus topic (e.g., Softmax scaling & causal masking)..."
