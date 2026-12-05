@@ -49,7 +49,12 @@ export default function StudyWorkspacePage() {
   const [activeCitationNotice, setActiveCitationNotice] = useState<CitationRef | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
+  const [completeSourceRequest, setCompleteSourceRequest] = useState<{
+    id: string;
+    nonce: number;
+  } | null>(null);
   const centerScrollRef = useRef<HTMLDivElement>(null);
+  const initializedPaneRef = useRef(false);
 
   useEffect(() => {
     centerScrollRef.current?.scrollTo({ top: 0 });
@@ -60,6 +65,14 @@ export default function StudyWorkspacePage() {
       const data = await getStudySetDetail(studySetId);
       setDetail(data);
       setError("");
+      if (!initializedPaneRef.current) {
+        initializedPaneRef.current = true;
+        const ready = data.sources.some((s) => s.status === "ready");
+        const needsTranscript = data.sources.some((s) => s.status === "needs_transcript");
+        if (!ready && needsTranscript) {
+          setMobilePane("sources");
+        }
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load Study Set");
     } finally {
@@ -125,6 +138,9 @@ export default function StudyWorkspacePage() {
   }
 
   const hasReadySources = detail.sources.some((s) => s.status === "ready");
+  const pendingTranscriptSource = !hasReadySources
+    ? detail.sources.find((s) => s.status === "needs_transcript")
+    : undefined;
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-surface-container-lowest text-on-surface">
@@ -258,6 +274,7 @@ export default function StudyWorkspacePage() {
             isDemo={detail.study_set.is_demo}
             sources={detail.sources}
             highlightedSourceTitle={highlightedSourceTitle}
+            completeSourceRequest={completeSourceRequest}
             onSourcesChanged={loadStudySet}
           />
         </div>
@@ -311,6 +328,35 @@ export default function StudyWorkspacePage() {
               <div className="mx-auto mb-4 flex max-w-[70ch] items-center gap-2 rounded-[6px] border border-warning/35 bg-warning-container px-3 py-2 font-mono text-[11px] text-warning sm:hidden">
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
                 <span>Offline Demo Preview</span>
+              </div>
+            )}
+            {pendingTranscriptSource && (
+              <div className="mx-auto mb-6 flex max-w-[70ch] flex-col gap-3 rounded-[8px] border border-warning/40 bg-warning-container p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-2.5">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" strokeWidth={1.5} />
+                  <div className="space-y-0.5 text-xs leading-relaxed text-on-surface">
+                    <p className="font-medium text-on-surface">
+                      Transcript required for {pendingTranscriptSource.title}
+                    </p>
+                    <p className="text-on-surface-variant">
+                      {pendingTranscriptSource.error_message ||
+                        "Automated captions were unavailable for this video. Paste the transcript or upload captions to unlock notes, flashcards, and quizzes."}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobilePane("sources");
+                    setCompleteSourceRequest({
+                      id: pendingTranscriptSource.id,
+                      nonce: Date.now(),
+                    });
+                  }}
+                  className="inline-flex min-h-9 shrink-0 items-center justify-center rounded-[6px] border border-primary bg-primary-container px-3 py-1.5 text-xs font-medium text-on-primary transition hover:opacity-90"
+                >
+                  Paste Transcript / .SRT
+                </button>
               </div>
             )}
             <div className={centerTab === "notes" ? "block" : "hidden"}>

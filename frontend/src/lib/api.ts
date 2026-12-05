@@ -70,22 +70,105 @@ async function buildAuthHeaders(): Promise<Record<string, string>> {
   return headers;
 }
 
+function getApiBaseUrl(): string {
+  return clientEnv.NEXT_PUBLIC_API_BASE_URL.replace(/\/$/, "");
+}
+
+export function isNetworkFetchError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  if (err.name === "AbortError") return true;
+  const msg = err.message.toLowerCase();
+  return (
+    err.name === "TypeError" ||
+    msg.includes("failed to fetch") ||
+    msg.includes("load failed") ||
+    msg.includes("networkerror") ||
+    msg.includes("network request failed")
+  );
+}
+
+export function formatNetworkError(baseUrl: string, err: unknown): Error {
+  if (err instanceof Error && err.name === "AbortError") {
+    return new Error(
+      `Request to Learnloop API (${baseUrl}) timed out. The server may still be waking up or processing a large source — please try again.`
+    );
+  }
+  const isLocal = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(baseUrl);
+  if (isLocal) {
+    return new Error(
+      `Cannot reach Learnloop API at ${baseUrl}. Start the FastAPI backend on port 8000 or set NEXT_PUBLIC_API_BASE_URL in frontend/.env.local.`
+    );
+  }
+  return new Error(
+    `Could not connect to Learnloop API (${baseUrl}). The server may be waking from sleep or temporarily unreachable — please retry in a moment.`
+  );
+}
+
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit,
+  timeoutMs = 90_000
+): Promise<Response> {
+  if (init.signal) {
+    return fetch(url, init);
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const authHeaders = await buildAuthHeaders();
-  const baseUrl = clientEnv.NEXT_PUBLIC_API_BASE_URL.replace(/\/$/, "");
+  const baseUrl = getApiBaseUrl();
   const isFormData = typeof FormData !== "undefined" && init.body instanceof FormData;
+  const method = (init.method || "GET").toUpperCase();
+  const canRetry = method === "GET" || method === "HEAD";
 
-  const res = await fetch(`${baseUrl}${path}`, {
+  const requestInit: RequestInit = {
     ...init,
     headers: {
       ...(isFormData ? {} : { "Content-Type": "application/json" }),
       ...authHeaders,
       ...(init.headers || {}),
     },
-  });
+  };
+
+  const isTransientHttpStatus = (status: number) =>
+    status === 502 || status === 503 || status === 504;
+
+  let res: Response;
+  try {
+    res = await fetchWithTimeout(`${baseUrl}${path}`, requestInit);
+    if (canRetry && isTransientHttpStatus(res.status)) {
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      res = await fetchWithTimeout(`${baseUrl}${path}`, requestInit);
+    }
+  } catch (err) {
+    if (canRetry && isNetworkFetchError(err)) {
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      try {
+        res = await fetchWithTimeout(`${baseUrl}${path}`, requestInit);
+      } catch (retryErr) {
+        if (isNetworkFetchError(retryErr)) {
+          throw formatNetworkError(baseUrl, retryErr);
+        }
+        throw retryErr;
+      }
+    } else if (isNetworkFetchError(err)) {
+      throw formatNetworkError(baseUrl, err);
+    } else {
+      throw err;
+    }
+  }
 
   if (!res.ok) {
-    let message = `Request failed (${res.status})`;
+    let message = isTransientHttpStatus(res.status)
+      ? `Learnloop API (${baseUrl}) returned HTTP ${res.status} while waking up or timing out. Please try again in a few seconds.`
+      : `Request failed (${res.status})`;
     try {
       const errBody = (await res.json()) as { detail?: unknown };
       if (errBody?.detail) {
@@ -104,12 +187,9 @@ async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export async function checkBackendHealth(): Promise<HealthStatus | null> {
-  const baseUrl = clientEnv.NEXT_PUBLIC_API_BASE_URL.replace(/\/$/, "");
+  const baseUrl = getApiBaseUrl();
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 8000);
-    const res = await fetch(`${baseUrl}/health`, { signal: controller.signal, cache: "no-store" });
-    clearTimeout(timeout);
+    const res = await fetchWithTimeout(`${baseUrl}/health`, { cache: "no-store" }, 8000);
     if (!res.ok) return null;
     return (await res.json()) as HealthStatus;
   } catch {
@@ -261,15 +341,27 @@ export async function streamTutorChat(
   }
 ): Promise<void> {
   const authHeaders = await buildAuthHeaders();
-  const baseUrl = clientEnv.NEXT_PUBLIC_API_BASE_URL.replace(/\/$/, "");
-  const res = await fetch(`${baseUrl}/api/v1/study-sets/${studySetId}/chat`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...authHeaders,
-    },
-    body: JSON.stringify(payload),
-  });
+  const baseUrl = getApiBaseUrl();
+  let res: Response;
+  try {
+    res = await fetchWithTimeout(`${baseUrl}/api/v1/study-sets/${studySetId}/chat`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...authHeaders,
+      },
+      body: JSON.stringify(payload),
+    });
+  } catch (err) {
+    callbacks.onError(
+      isNetworkFetchError(err)
+        ? formatNetworkError(baseUrl, err).message
+        : err instanceof Error
+          ? err.message
+          : "Tutor chat connection failed"
+    );
+    return;
+  }
 
   if (!res.ok || !res.body) {
     let message = `Tutor chat failed (${res.status})`;

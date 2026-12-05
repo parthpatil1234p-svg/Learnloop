@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -24,6 +24,7 @@ interface SourcesRailProps {
   isDemo: boolean;
   sources: SourceItem[];
   highlightedSourceTitle?: string | null;
+  completeSourceRequest?: { id: string; nonce: number } | null;
   onSourcesChanged: () => Promise<void>;
 }
 
@@ -32,6 +33,7 @@ export function SourcesRail({
   isDemo,
   sources,
   highlightedSourceTitle,
+  completeSourceRequest,
   onSourcesChanged,
 }: SourcesRailProps) {
   const [modalOpen, setModalOpen] = useState(false);
@@ -45,14 +47,22 @@ export function SourcesRail({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const handleBackdropClick = useDialogDismiss(modalOpen, () => setModalOpen(false));
 
-  const openTranscriptCompletion = (src: SourceItem) => {
+  const openTranscriptCompletion = useCallback((src: SourceItem) => {
     setCompletingSourceId(src.id);
     setTextTitle(src.title);
     setTextBody("");
     setTab("text");
     setError("");
     setModalOpen(true);
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!completeSourceRequest) return;
+    const match = sources.find((s) => s.id === completeSourceRequest.id);
+    if (match) {
+      openTranscriptCompletion(match);
+    }
+  }, [completeSourceRequest, sources, openTranscriptCompletion]);
 
   const handleYouTubeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -219,6 +229,12 @@ export function SourcesRail({
                   <span>Source #{idx + 1}</span>
                   <span>~{src.token_estimate.toLocaleString()} tokens</span>
                 </div>
+
+                {(src.status === "needs_transcript" || src.status === "failed") && src.error_message && (
+                  <p className="mt-2 rounded-[6px] border border-outline-variant bg-surface-container-low p-2 text-[11px] leading-relaxed text-on-surface-variant">
+                    {src.error_message}
+                  </p>
+                )}
 
                 {src.status === "needs_transcript" && (
                   <button

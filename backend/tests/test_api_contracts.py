@@ -89,3 +89,37 @@ def test_decode_supabase_jwt_supports_hs256_and_es256_jwks(monkeypatch) -> None:
     # Reject unsupported algorithms cleanly
     none_token = jwt.encode({"sub": "user-bad"}, None, algorithm="none")  # type: ignore[arg-type]
     assert _decode_supabase_jwt(none_token, hs_secret, "https://example.supabase.co") is None
+
+
+def test_youtube_ingest_runs_in_thread_and_preserves_cors_on_unexpected_errors(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    monkeypatch.setattr("app.routers.sources.get_authorized_study_set", lambda *a, **kw: {"id": "set-1"})
+    monkeypatch.setattr("app.routers.sources.enforce_source_quota", lambda *a, **kw: None)
+
+    def broken_extractor(*_args, **_kwargs):
+        raise OSError("Simulated unexpected network failure")
+
+    monkeypatch.setattr("app.routers.sources.extract_youtube_transcript", broken_extractor)
+
+    no_raise_client = TestClient(app, raise_server_exceptions=False)
+    resp = no_raise_client.post(
+        "/api/v1/study-sets/set-1/sources/youtube",
+        headers={"Origin": "https://learnloop-web.parth1404.workers.dev", "X-Guest-Session": "guest-test-12345"},
+        json={"url": "https://www.youtube.com/watch?v=0HBVr8BtYOs"},
+    )
+    assert resp.status_code == 502
+    assert "YouTube caption extractor" in resp.json()["detail"]
+    assert resp.headers.get("access-control-allow-origin") == "https://learnloop-web.parth1404.workers.dev"
+
+    # Also test unhandled exception inside middleware preserves CORS headers
+    def crash_auth(*_a, **_kw):
+        raise KeyError("unexpected-key")
+
+    monkeypatch.setattr("app.routers.sources.get_authorized_study_set", crash_auth)
+    resp_500 = no_raise_client.post(
+        "/api/v1/study-sets/set-1/sources/youtube",
+        headers={"Origin": "https://learnloop-web.parth1404.workers.dev", "X-Guest-Session": "guest-test-12345"},
+        json={"url": "https://www.youtube.com/watch?v=0HBVr8BtYOs"},
+    )
+    assert resp_500.status_code == 500
+    assert resp_500.json()["detail"].startswith("Internal server error")
+    assert resp_500.headers.get("access-control-allow-origin") == "https://learnloop-web.parth1404.workers.dev"

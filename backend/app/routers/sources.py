@@ -1,3 +1,4 @@
+import asyncio
 from typing import Any
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
@@ -48,9 +49,16 @@ async def ingest_youtube_source(
     enforce_source_quota(study_set_id)
 
     try:
-        result = extract_youtube_transcript(payload.url, custom_title=payload.title)
+        result = await asyncio.to_thread(
+            extract_youtube_transcript, payload.url, custom_title=payload.title
+        )
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"YouTube caption extractor encountered an unexpected error ({type(exc).__name__}). Paste the transcript manually to continue.",
+        ) from exc
 
     client = require_supabase()
     inserted = (
