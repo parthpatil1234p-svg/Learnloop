@@ -16,6 +16,23 @@ Learnloop transforms fragmented educational content—YouTube lectures, PDFs, Po
 
 ---
 
+## Documentation Index
+
+| Document | Scope |
+| :--- | :--- |
+| [System Architecture](docs/ARCHITECTURE.md) | Component topology, YouTube fallback pipeline, chunking, and hybrid RAG sequence diagrams |
+| [API Reference](docs/API_REFERENCE.md) | Endpoints, auth/BYOK headers, `/api/backend` proxy rules, schemas, and SSE chat events |
+| [Database Schema](docs/DATABASE_SCHEMA.md) | Supabase tables, `pgvector` HNSW + FTS GIN indexes, `match_study_chunks` RRF RPC, and RLS |
+| [Deployment Runbook](docs/DEPLOYMENT_RUNBOOK.md) | Env vars, US-region requirements, Cloudflare/Render/Cloud Run deploys, and troubleshooting |
+| [Development Guide](docs/DEVELOPMENT_GUIDE.md) | Repo tree, local setup, automated tests, CI checks, and codebase conventions |
+| [Architecture Decisions (ADRs)](docs/ADR.md) | Technical rationale (`ADR-001`–`ADR-006`) for proxy, YouTube cascade, RRF, auth, UI, & hosting |
+| [Security & Privacy](docs/SECURITY_AND_PRIVACY.md) | Prompt-injection `<source_corpus>` escaping, JWT/RLS isolation, SSRF guards, & quotas |
+| [User Guide](docs/USER_GUIDE.md) | End-to-end walkthrough of intake, Notes, 3D Flashcards, Quiz, Tutor toggles, & BYOK |
+| [Design System](frontend/DESIGN.md) | Editorial Notebook color palette, typography (`Newsreader` / `IBM Plex`), & Vengeance UI |
+| [Prompt Registry](prompts/README.md) | Versioned prompt specs (`v1.0.0`), changelog ([CHANGELOG.md](prompts/CHANGELOG.md)), & eval rules |
+
+---
+
 ## Architecture Overview
 
 - **Frontend (`frontend/`)**: Next.js 15 App Router (TypeScript, Tailwind CSS v4) built for **Cloudflare Workers (`vinext`)** and Vercel:
