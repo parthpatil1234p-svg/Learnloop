@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, Download, FileText, Loader2, XCircle } from "lucide-react";
+import { CheckCircle2, Download, FileText, XCircle } from "lucide-react";
+import { GenerateButton } from "@/components/ui/generate-button";
 import { generateNotes } from "@/lib/api";
 import { notesToMarkdown, triggerFileDownload } from "@/lib/export";
 import { splitFormattedNoteSegments } from "@/lib/highlight";
@@ -136,19 +137,16 @@ export function NotesStudio({
             className="min-h-10 flex-1 rounded-[6px] border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant"
           />
           <div className="flex items-center gap-2">
-            <button
-              type="button"
+            <GenerateButton
+              hue={207}
+              isGenerating={loading}
               disabled={loading || !hasReadySources}
               onClick={() => handleGenerate(selectedMode)}
-              className="inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-[6px] border border-primary bg-primary-container px-3.5 py-2 text-xs font-medium text-on-primary transition hover:opacity-90 disabled:cursor-not-allowed disabled:border-outline-variant disabled:bg-surface-container-highest disabled:text-on-surface-variant sm:flex-none"
-            >
-              {loading ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />
-              ) : (
-                <FileText className="h-3.5 w-3.5" strokeWidth={1.5} />
-              )}
-              <span>{notes?.mode === selectedMode ? "Regenerate Notes" : "Generate Notes"}</span>
-            </button>
+              idleLabel={notes?.mode === selectedMode ? "Regenerate Notes" : "Generate Notes"}
+              generatingLabel="Generating Notes..."
+              wrapperClassName="flex-1 sm:flex-none"
+              className="w-full sm:w-auto"
+            />
 
             {notes && (
               <button

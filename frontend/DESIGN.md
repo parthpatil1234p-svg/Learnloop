@@ -30,5 +30,5 @@ Calm, textbook-inspired editorial workspace built around warm archival paper in 
 - **Reading Measure**: Note sheets constrained to `~70ch` (`max-w-[70ch]`) for textbook readability.
 
 ## 3. Hybrid Vengeance UI Layer & Structural Invariants
-- **Vengeance UI Showcase Components (`frontend/src/components/ui/`)**: `AnimatedRays` wraps the workbench desk, `SpotlightNavbar` drives the sticky header section switcher, `GlowBorderCard` frames the intake card and 3-column 3D/notebook specimens, and `RadialGlowButton` powers the dark obsidian sample-notebook CTA (`prefers-reduced-motion` guarded).
+- **Vengeance UI Showcase Components (`frontend/src/components/ui/`)**: `AnimatedRays` wraps the workbench desk, `SpotlightNavbar` drives the sticky header section switcher, `GlowBorderCard` frames the intake card and 3-column 3D/notebook specimens, `RadialGlowButton` powers the dark obsidian sample-notebook CTA, and `GenerateButton` powers the interactive cobalt/gold note-synthesis action (`prefers-reduced-motion` guarded).
 - **Notebook Integrity**: Maximum corner radius `6–8px` across cards and inputs, light `#FCFBF7` / dark warm charcoal `#141413` surfaces, thin `1.5px` stroke Lucide icons, `#FFD84D` highlights, `#0B5FA5` `[1]` citation chips, physical 3D index flashcards, and icon + text feedback (`Correct` / `Incorrect`) on quiz rows.
