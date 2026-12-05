@@ -112,10 +112,11 @@ def _try_yt_dlp_subtitles(video_url: str) -> tuple[str | None, list[SourceSegmen
             "outtmpl": str(Path(tmpdir) / "%(id)s.%(ext)s"),
             "quiet": True,
             "no_warnings": True,
-            "socket_timeout": 6,
-            "retries": 1,
-            "extractor_retries": 1,
+            "socket_timeout": 4,
+            "retries": 0,
+            "extractor_retries": 0,
             "fragment_retries": 0,
+            "extractor_args": {"youtube": {"player_client": ["android_vr", "tv"]}},
         }
         try:
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:

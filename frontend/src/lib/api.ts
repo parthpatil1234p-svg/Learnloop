@@ -70,8 +70,27 @@ async function buildAuthHeaders(): Promise<Record<string, string>> {
   return headers;
 }
 
-function getApiBaseUrl(): string {
-  return clientEnv.NEXT_PUBLIC_API_BASE_URL.replace(/\/$/, "");
+export function resolveRequestBaseUrl(rawBaseUrl = clientEnv.NEXT_PUBLIC_API_BASE_URL): {
+  baseUrl: string;
+  displayUrl: string;
+} {
+  const clean = rawBaseUrl.replace(/\/$/, "");
+  const isLocalTarget = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(clean);
+  // Route remote browser traffic through our same-origin /api/backend proxy to eliminate
+  // cross-origin preflight drops, *.onrender.com network/adblock blocks, and cold-boot hiccups.
+  if (
+    typeof window !== "undefined" &&
+    !isLocalTarget &&
+    window.location.origin !== clean &&
+    !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(window.location.origin)
+  ) {
+    return { baseUrl: "/api/backend", displayUrl: clean };
+  }
+  return { baseUrl: clean, displayUrl: clean };
+}
+
+interface ApiRequestInit extends RequestInit {
+  retryOnTransient?: boolean;
 }
 
 export function isNetworkFetchError(err: unknown): boolean {
@@ -121,19 +140,20 @@ async function fetchWithTimeout(
   }
 }
 
-async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function apiFetch<T>(path: string, init: ApiRequestInit = {}): Promise<T> {
+  const { retryOnTransient = false, ...fetchInit } = init;
   const authHeaders = await buildAuthHeaders();
-  const baseUrl = getApiBaseUrl();
-  const isFormData = typeof FormData !== "undefined" && init.body instanceof FormData;
-  const method = (init.method || "GET").toUpperCase();
-  const canRetry = method === "GET" || method === "HEAD";
+  const { baseUrl, displayUrl } = resolveRequestBaseUrl();
+  const isFormData = typeof FormData !== "undefined" && fetchInit.body instanceof FormData;
+  const method = (fetchInit.method || "GET").toUpperCase();
+  const canRetry = retryOnTransient || method === "GET" || method === "HEAD";
 
   const requestInit: RequestInit = {
-    ...init,
+    ...fetchInit,
     headers: {
       ...(isFormData ? {} : { "Content-Type": "application/json" }),
       ...authHeaders,
-      ...(init.headers || {}),
+      ...(fetchInit.headers || {}),
     },
   };
 
@@ -154,12 +174,12 @@ async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
         res = await fetchWithTimeout(`${baseUrl}${path}`, requestInit);
       } catch (retryErr) {
         if (isNetworkFetchError(retryErr)) {
-          throw formatNetworkError(baseUrl, retryErr);
+          throw formatNetworkError(displayUrl, retryErr);
         }
         throw retryErr;
       }
     } else if (isNetworkFetchError(err)) {
-      throw formatNetworkError(baseUrl, err);
+      throw formatNetworkError(displayUrl, err);
     } else {
       throw err;
     }
@@ -167,7 +187,7 @@ async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
 
   if (!res.ok) {
     let message = isTransientHttpStatus(res.status)
-      ? `Learnloop API (${baseUrl}) returned HTTP ${res.status} while waking up or timing out. Please try again in a few seconds.`
+      ? `Learnloop API (${displayUrl}) returned HTTP ${res.status} while waking up or timing out. Please try again in a few seconds.`
       : `Request failed (${res.status})`;
     try {
       const errBody = (await res.json()) as { detail?: unknown };
@@ -187,7 +207,7 @@ async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export async function checkBackendHealth(): Promise<HealthStatus | null> {
-  const baseUrl = getApiBaseUrl();
+  const { baseUrl } = resolveRequestBaseUrl();
   try {
     const res = await fetchWithTimeout(`${baseUrl}/health`, { cache: "no-store" }, 8000);
     if (!res.ok) return null;
@@ -212,6 +232,7 @@ export async function listStudySets(): Promise<{ sets: StudySetSummary[]; offlin
 export async function createStudySet(title: string, description = ""): Promise<StudySetSummary> {
   return apiFetch<StudySetSummary>("/api/v1/study-sets", {
     method: "POST",
+    retryOnTransient: true,
     body: JSON.stringify({ title, description }),
   });
 }
@@ -228,7 +249,10 @@ export async function getStudySetDetail(studySetId: string): Promise<StudySetDet
 }
 
 export async function claimGuestStudySets(): Promise<{ migrated_count: number }> {
-  return apiFetch<{ migrated_count: number }>("/api/v1/study-sets/claim", { method: "POST" });
+  return apiFetch<{ migrated_count: number }>("/api/v1/study-sets/claim", {
+    method: "POST",
+    retryOnTransient: true,
+  });
 }
 
 export async function ingestYouTubeSource(studySetId: string, url: string, title?: string): Promise<SourceItem> {
@@ -341,7 +365,7 @@ export async function streamTutorChat(
   }
 ): Promise<void> {
   const authHeaders = await buildAuthHeaders();
-  const baseUrl = getApiBaseUrl();
+  const { baseUrl, displayUrl } = resolveRequestBaseUrl();
   let res: Response;
   try {
     res = await fetchWithTimeout(`${baseUrl}/api/v1/study-sets/${studySetId}/chat`, {
@@ -355,7 +379,7 @@ export async function streamTutorChat(
   } catch (err) {
     callbacks.onError(
       isNetworkFetchError(err)
-        ? formatNetworkError(baseUrl, err).message
+        ? formatNetworkError(displayUrl, err).message
         : err instanceof Error
           ? err.message
           : "Tutor chat connection failed"

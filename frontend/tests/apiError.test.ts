@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { formatNetworkError, isNetworkFetchError } from "../src/lib/api";
+import { formatNetworkError, isNetworkFetchError, resolveRequestBaseUrl } from "../src/lib/api";
 
 describe("API network error diagnostics", () => {
+  it("resolves direct URLs on localhost/SSR and keeps displayUrl intact", () => {
+    expect(resolveRequestBaseUrl("http://localhost:8000")).toEqual({
+      baseUrl: "http://localhost:8000",
+      displayUrl: "http://localhost:8000",
+    });
+    expect(resolveRequestBaseUrl("https://learnloop-t9b1.onrender.com/")).toEqual({
+      baseUrl: "https://learnloop-t9b1.onrender.com",
+      displayUrl: "https://learnloop-t9b1.onrender.com",
+    });
+  });
   it("recognizes browser fetch TypeErrors and AbortErrors across browsers", () => {
     expect(isNetworkFetchError(new TypeError("Failed to fetch"))).toBe(true);
     expect(isNetworkFetchError(new Error("NetworkError when attempting to fetch resource."))).toBe(true);

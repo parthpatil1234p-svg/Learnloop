@@ -123,3 +123,63 @@ def test_youtube_ingest_runs_in_thread_and_preserves_cors_on_unexpected_errors(m
     assert resp_500.status_code == 500
     assert resp_500.json()["detail"].startswith("Internal server error")
     assert resp_500.headers.get("access-control-allow-origin") == "https://learnloop-web.parth1404.workers.dev"
+
+
+def test_youtube_ingest_timeout_falls_back_to_needs_transcript(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from types import SimpleNamespace
+
+    monkeypatch.setattr("app.routers.sources.get_authorized_study_set", lambda *a, **kw: {"id": "set-1"})
+    monkeypatch.setattr("app.routers.sources.enforce_source_quota", lambda *a, **kw: None)
+
+    async def timeout_wait_for(coro, timeout=None):  # type: ignore[no-untyped-def]
+        coro.close()
+        raise TimeoutError()
+
+    monkeypatch.setattr("app.routers.sources.asyncio.wait_for", timeout_wait_for)
+
+    inserted_rows: list[dict] = []
+
+    class FakeInsertQuery:
+        def __init__(self, payload: dict) -> None:
+            self.payload = payload
+
+        def execute(self):  # type: ignore[no-untyped-def]
+            inserted_rows.append(self.payload)
+            row = {
+                "id": "src-timeout-1",
+                "study_set_id": self.payload["study_set_id"],
+                "source_type": self.payload["source_type"],
+                "title": self.payload["title"],
+                "origin_url": self.payload["origin_url"],
+                "status": self.payload["status"],
+                "error_code": self.payload["error_code"],
+                "error_message": self.payload["error_message"],
+                "char_count": 0,
+                "token_estimate": 0,
+                "metadata": self.payload["metadata"],
+                "created_at": "2026-12-05T05:00:00Z",
+            }
+            return SimpleNamespace(data=[row])
+
+    class FakeTable:
+        def insert(self, payload: dict):  # type: ignore[no-untyped-def]
+            return FakeInsertQuery(payload)
+
+    class FakeSupabase:
+        def table(self, _name: str):  # type: ignore[no-untyped-def]
+            return FakeTable()
+
+    monkeypatch.setattr("app.routers.sources.require_supabase", lambda: FakeSupabase())
+
+    resp = client.post(
+        "/api/v1/study-sets/set-1/sources/youtube",
+        headers={"X-Guest-Session": "guest-test-12345"},
+        json={"url": "https://www.youtube.com/watch?v=0HBVr8BtYOs"},
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["status"] == "needs_transcript"
+    assert body["error_code"] == "YOUTUBE_TIMEOUT"
+    assert body["metadata"]["video_id"] == "0HBVr8BtYOs"
+    assert len(inserted_rows) == 1
+

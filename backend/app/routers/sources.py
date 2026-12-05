@@ -9,7 +9,11 @@ from app.core.schemas import SourceResponse, TextIngestRequest, YouTubeIngestReq
 from app.services.db import require_supabase
 from app.services.ingestion.chunker import SourceSegment
 from app.services.ingestion.documents import LegacyFormatError, extract_uploaded_document
-from app.services.ingestion.youtube import extract_youtube_transcript
+from app.services.ingestion.youtube import (
+    YouTubeExtractionResult,
+    extract_youtube_transcript,
+    extract_youtube_video_id,
+)
 from app.services.llm_router import ByokOverride
 from app.services.study_store import (
     enforce_source_quota,
@@ -49,11 +53,27 @@ async def ingest_youtube_source(
     enforce_source_quota(study_set_id)
 
     try:
-        result = await asyncio.to_thread(
-            extract_youtube_transcript, payload.url, custom_title=payload.title
+        result = await asyncio.wait_for(
+            asyncio.to_thread(
+                extract_youtube_transcript, payload.url, custom_title=payload.title
+            ),
+            timeout=10.0,
         )
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    except TimeoutError:
+        video_id = extract_youtube_video_id(payload.url) or "video"
+        result = YouTubeExtractionResult(
+            video_id=video_id,
+            status="needs_transcript",
+            title=payload.title or f"YouTube Lecture ({video_id})",
+            segments=[],
+            error_code="YOUTUBE_TIMEOUT",
+            error_message=(
+                "Automated YouTube caption fetching timed out on the server. "
+                "Paste the video transcript or upload an .srt/.vtt caption file below to continue immediately."
+            ),
+        )
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
