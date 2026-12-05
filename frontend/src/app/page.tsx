@@ -18,6 +18,7 @@ import {
   PlayCircle,
   Settings,
   Sun,
+  Trash2,
   Upload,
   XCircle,
 } from "lucide-react";
@@ -33,6 +34,7 @@ import { BackendStatusPill } from "@/components/workspace/BackendStatusPill";
 import { SettingsModal } from "@/components/workspace/SettingsModal";
 import {
   createStudySet,
+  deleteStudySet,
   ingestFileSource,
   ingestTextSource,
   ingestYouTubeSource,
@@ -54,6 +56,9 @@ export default function HomePage() {
   const [error, setError] = useState("");
 
   const [studySets, setStudySets] = useState<StudySetSummary[]>([]);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingSetId, setDeletingSetId] = useState<string | null>(null);
+  const [libraryError, setLibraryError] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
   const [demoFlipped, setDemoFlipped] = useState(false);
@@ -62,6 +67,20 @@ export default function HomePage() {
   const loadWorkspaceData = async () => {
     const { sets } = await listStudySets();
     setStudySets(sets);
+  };
+
+  const handleDeleteNotebook = async (studySetId: string) => {
+    setLibraryError("");
+    setDeletingSetId(studySetId);
+    try {
+      await deleteStudySet(studySetId);
+      setStudySets((prev) => prev.filter((item) => item.id !== studySetId));
+      setConfirmDeleteId(null);
+    } catch (err) {
+      setLibraryError(err instanceof Error ? err.message : "Could not delete Study Notebook");
+    } finally {
+      setDeletingSetId(null);
+    }
   };
 
   useEffect(() => {
@@ -541,40 +560,102 @@ export default function HomePage() {
             </span>
           </div>
 
+          {libraryError && (
+            <p className="mb-4 flex items-center gap-2 rounded-[6px] border border-error/40 bg-error-container p-3 text-xs text-error">
+              <XCircle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+              <span>{libraryError}</span>
+            </p>
+          )}
+
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {studySets.map((set) => (
-              <Link
-                key={set.id}
-                href={`/study/${set.id}`}
-                className="group flex flex-col justify-between rounded-[8px] border border-outline-variant bg-surface-container p-5 transition hover:bg-surface-container-high"
-              >
-                <div>
-                  <div className="mb-2.5 flex items-center justify-between gap-2">
-                    <span className="rounded-[4px] border border-secondary/35 bg-secondary-container px-2 py-0.5 font-mono text-[11px] uppercase text-secondary">
-                      {set.is_demo ? "Sample Notebook" : "Notebook"}
-                    </span>
-                    <span className="font-mono text-xs text-on-surface-variant">
-                      {set.source_count} sources
-                    </span>
+            {studySets.map((set) => {
+              const isConfirming = confirmDeleteId === set.id;
+              const isDeleting = deletingSetId === set.id;
+              return (
+                <div
+                  key={set.id}
+                  className="group flex flex-col justify-between rounded-[8px] border border-outline-variant bg-surface-container p-5 transition hover:bg-surface-container-high"
+                >
+                  <div>
+                    <div className="mb-2.5 flex items-center justify-between gap-2">
+                      <span className="rounded-[4px] border border-secondary/35 bg-secondary-container px-2 py-0.5 font-mono text-[11px] uppercase text-secondary">
+                        {set.is_demo ? "Sample Notebook" : "Notebook"}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-xs text-on-surface-variant">
+                          {set.source_count} sources
+                        </span>
+                        {!set.is_demo && (
+                          <button
+                            type="button"
+                            disabled={isDeleting}
+                            onClick={() =>
+                              setConfirmDeleteId((prev) => (prev === set.id ? null : set.id))
+                            }
+                            aria-label={`Delete ${set.title}`}
+                            title="Delete notebook"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-outline-variant bg-surface-container-lowest text-on-surface-variant transition hover:border-error/40 hover:bg-error-container hover:text-error disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <Link
+                      href={`/study/${set.id}`}
+                      className="block rounded-[4px] focus:outline-none focus:ring-2 focus:ring-secondary/40"
+                    >
+                      <h3 className="font-serif text-lg font-semibold leading-snug text-on-surface group-hover:underline">
+                        {set.title}
+                      </h3>
+                      {set.description && (
+                        <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-on-surface-variant">
+                          {set.description}
+                        </p>
+                      )}
+                    </Link>
                   </div>
-                  <h3 className="font-serif text-lg font-semibold leading-snug text-on-surface">
-                    {set.title}
-                  </h3>
-                  {set.description && (
-                    <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-on-surface-variant">
-                      {set.description}
-                    </p>
+
+                  {isConfirming ? (
+                    <div className="mt-4 flex items-center justify-between gap-2 rounded-[6px] border border-error/35 bg-error-container px-3 py-2">
+                      <span className="text-xs font-medium text-error">
+                        Delete notebook?
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={isDeleting}
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="min-h-7 rounded-[6px] border border-outline-variant bg-surface-container px-2.5 py-1 text-xs font-medium text-on-surface transition hover:bg-surface-container-high disabled:opacity-50"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isDeleting}
+                          onClick={() => handleDeleteNotebook(set.id)}
+                          className="inline-flex min-h-7 items-center gap-1 rounded-[6px] border border-error bg-surface-container-lowest px-2.5 py-1 text-xs font-medium text-error transition hover:bg-error-container disabled:opacity-60"
+                        >
+                          {isDeleting && <Loader2 className="h-3 w-3 animate-spin" strokeWidth={1.5} />}
+                          <span>{isDeleting ? "Deleting…" : "Confirm Delete"}</span>
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <Link
+                      href={`/study/${set.id}`}
+                      className="mt-4 inline-flex items-center gap-1.5 font-mono text-xs font-medium text-secondary hover:underline"
+                    >
+                      <span>Open Notebook</span>
+                      <ArrowRight
+                        className="h-3.5 w-3.5 transition group-hover:translate-x-0.5"
+                        strokeWidth={1.5}
+                      />
+                    </Link>
                   )}
                 </div>
-                <div className="mt-4 flex items-center gap-1.5 font-mono text-xs font-medium text-secondary">
-                  <span>Open Notebook</span>
-                  <ArrowRight
-                    className="h-3.5 w-3.5 transition group-hover:translate-x-0.5"
-                    strokeWidth={1.5}
-                  />
-                </div>
-              </Link>
-            ))}
+              );
+            })}
           </div>
         </section>
       </main>

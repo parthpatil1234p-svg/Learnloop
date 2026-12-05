@@ -13,6 +13,7 @@ On the Home page (`https://learnloop-web.parth1404.workers.dev`), choose one of 
 2. **Upload File**: Select `.pdf`, `.pptx`, `.docx`, `.txt`, `.md`, `.srt`, or `.vtt` (up to `15 MB`). Scanned PDFs automatically trigger page-by-page OCR under `10 MB`.
 3. **Paste Notes**: Give your snippet an optional topic title, paste at least 30 characters, and click **Build Study Set**.
 - **Sample Notebook**: Click **Open Sample Notebook** anytime to explore the pre-seeded *Transformer Architecture & Self-Attention* notebook.
+- **Managing Notebooks**: Under **Your Study Notebooks** on Home, click the trash icon on any personal or guest notebook (non-demo) and confirm **Confirm Delete** to permanently remove that Study Set and its sources.
 
 ---
 

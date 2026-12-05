@@ -237,6 +237,12 @@ export async function createStudySet(title: string, description = ""): Promise<S
   });
 }
 
+export async function deleteStudySet(studySetId: string): Promise<void> {
+  return apiFetch<void>(`/api/v1/study-sets/${studySetId}`, {
+    method: "DELETE",
+  });
+}
+
 export async function getStudySetDetail(studySetId: string): Promise<StudySetDetail> {
   try {
     return await apiFetch<StudySetDetail>(`/api/v1/study-sets/${studySetId}`);
