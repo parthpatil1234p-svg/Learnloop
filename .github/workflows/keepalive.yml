@@ -1,0 +1,17 @@
+name: Render Backend Keep-Alive
+
+on:
+  schedule:
+    - cron: "*/12 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping-render-health:
+    name: Ping Render /health API
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call Learnloop Render /health endpoint
+        run: |
+          echo "Pinging https://learnloop-t9b1.onrender.com/health ..."
+          curl -fsS --retry 3 --retry-delay 10 --max-time 60 https://learnloop-t9b1.onrender.com/health
+          echo ""

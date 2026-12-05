@@ -16,6 +16,9 @@ def test_health_endpoint_returns_ok() -> None:
     assert body["service"] == "learnloop-api"
     assert "providers_configured" in body
 
+    head_resp = client.head("/health")
+    assert head_resp.status_code == 200
+
 
 def test_demo_study_set_is_read_only_on_writes() -> None:
     import pytest

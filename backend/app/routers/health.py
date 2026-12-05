@@ -1,4 +1,4 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Response
 
 from app.core.config import get_settings
 from app.services.db import get_supabase_client
@@ -28,3 +28,9 @@ async def health_check() -> dict[str, object]:
             "openai": bool(settings.openai_api_key),
         },
     }
+
+
+@router.head("/health", include_in_schema=False)
+async def health_check_head() -> Response:
+    """Lightweight HTTP HEAD health probe for UptimeRobot and external uptime monitors."""
+    return Response(status_code=200)
