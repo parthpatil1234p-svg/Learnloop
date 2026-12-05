@@ -29,7 +29,7 @@ function SignInContent() {
 
   return (
     <main className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 gap-8 px-4 py-8 sm:px-6 lg:grid-cols-12 lg:items-start lg:gap-12 lg:px-8 lg:py-12">
-      <div className="space-y-5 text-left lg:col-span-5">
+      <div className="order-2 space-y-5 text-left lg:order-1 lg:col-span-5">
         <p className="font-mono text-xs uppercase tracking-[0.08em] text-on-surface-variant">
           Account & Notebook Sync
         </p>
@@ -67,7 +67,7 @@ function SignInContent() {
         </div>
       </div>
 
-      <div className="lg:col-span-7">
+      <div className="order-1 lg:order-2 lg:col-span-7">
         <div className="mx-auto w-full max-w-md rounded-[8px] border border-outline-variant bg-surface-container p-6 lg:ml-auto lg:mr-0">
           <AuthPanel
             nextPath={safeNext}

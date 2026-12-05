@@ -44,7 +44,7 @@ export function BackendStatusPill() {
     return (
       <div
         title={hasAi ? "FastAPI backend & AI providers online" : "Backend online (add API key in Settings or .env)"}
-        className="hidden items-center gap-1.5 rounded-[6px] border border-tertiary/35 bg-tertiary-container px-2.5 py-1 font-mono text-[11px] font-medium text-tertiary md:inline-flex"
+        className="hidden items-center gap-1.5 rounded-[6px] border border-tertiary/35 bg-tertiary-container px-2.5 py-1 font-mono text-[11px] font-medium text-tertiary lg:inline-flex"
       >
         <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
         <span>{hasAi ? "Engine Ready" : "API Online"}</span>
@@ -54,7 +54,7 @@ export function BackendStatusPill() {
 
   if (state === "waking") {
     return (
-      <div className="hidden items-center gap-1.5 rounded-[6px] border border-warning/35 bg-warning-container px-2.5 py-1 font-mono text-[11px] font-medium text-warning md:inline-flex">
+      <div className="hidden items-center gap-1.5 rounded-[6px] border border-warning/35 bg-warning-container px-2.5 py-1 font-mono text-[11px] font-medium text-warning lg:inline-flex">
         <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
         <span>Waking Engine…</span>
       </div>
@@ -64,7 +64,7 @@ export function BackendStatusPill() {
   return (
     <div
       title="Backend unreachable — Demo Preview remains interactive"
-      className="hidden items-center gap-1.5 rounded-[6px] border border-outline-variant bg-surface-container-low px-2.5 py-1 font-mono text-[11px] font-medium text-on-surface-variant md:inline-flex"
+      className="hidden items-center gap-1.5 rounded-[6px] border border-outline-variant bg-surface-container-low px-2.5 py-1 font-mono text-[11px] font-medium text-on-surface-variant lg:inline-flex"
     >
       <WifiOff className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
       <span>Preview Mode</span>

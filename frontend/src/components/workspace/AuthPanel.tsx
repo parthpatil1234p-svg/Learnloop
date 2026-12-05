@@ -302,9 +302,9 @@ export function AuthPanel({
       <div className="grid grid-cols-3 gap-1.5" role="tablist" aria-label="Authentication mode">
         {(
           [
-            { id: "signin", label: "Sign In" },
-            { id: "signup", label: "Create Account" },
-            { id: "magic", label: "Magic Link" },
+            { id: "signin", label: "Sign In", mobileLabel: "Sign In" },
+            { id: "signup", label: "Create Account", mobileLabel: "Sign Up" },
+            { id: "magic", label: "Magic Link", mobileLabel: "Magic Link" },
           ] as const
         ).map((item) => (
           <button
@@ -318,13 +318,14 @@ export function AuthPanel({
               setMessage("");
             }}
             className={cn(
-              "min-h-9 rounded-[6px] border px-2 py-1.5 text-xs font-medium transition",
+              "min-h-9 whitespace-nowrap rounded-[6px] border px-2 py-1.5 text-xs font-medium transition",
               mode === item.id
                 ? "border-primary bg-primary-container text-on-primary"
                 : "border-outline-variant bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
             )}
           >
-            {item.label}
+            <span className="sm:hidden">{item.mobileLabel}</span>
+            <span className="hidden sm:inline">{item.label}</span>
           </button>
         ))}
       </div>

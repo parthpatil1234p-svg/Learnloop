@@ -207,7 +207,8 @@ export default function HomePage() {
                     <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
                   </RadialGlowButton>
                   <span className="font-mono text-xs text-on-surface-variant">
-                    YouTube · PDF · PPTX · DOCX · No login required
+                    YouTube · PDF · PPTX · DOCX ·{" "}
+                    <span className="whitespace-nowrap">No login required</span>
                   </span>
                 </div>
               </div>
@@ -230,7 +231,8 @@ export default function HomePage() {
                     )}
                   >
                     <PlayCircle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
-                    <span>YouTube URL</span>
+                    <span className="sm:hidden">YouTube</span>
+                    <span className="hidden sm:inline">YouTube URL</span>
                   </button>
                   <button
                     type="button"
@@ -246,7 +248,8 @@ export default function HomePage() {
                     )}
                   >
                     <Upload className="h-4 w-4 shrink-0" strokeWidth={1.5} />
-                    <span>Upload File</span>
+                    <span className="sm:hidden">Upload</span>
+                    <span className="hidden sm:inline">Upload File</span>
                   </button>
                   <button
                     type="button"
@@ -262,7 +265,8 @@ export default function HomePage() {
                     )}
                   >
                     <FileText className="h-4 w-4 shrink-0" strokeWidth={1.5} />
-                    <span>Paste Notes</span>
+                    <span className="sm:hidden">Paste</span>
+                    <span className="hidden sm:inline">Paste Notes</span>
                   </button>
                 </div>
 
@@ -279,7 +283,7 @@ export default function HomePage() {
                           aria-label="YouTube lecture URL"
                           value={youtubeUrl}
                           onChange={(e) => setYoutubeUrl(e.target.value)}
-                          placeholder="https://www.youtube.com/watch?v=..."
+                          placeholder="https://youtube.com/watch?v=..."
                           className="min-h-11 w-full rounded-[6px] border border-outline-variant bg-surface-container py-2.5 pl-9 pr-3 font-mono text-xs text-on-surface placeholder:text-on-surface-variant"
                         />
                       </div>
@@ -442,7 +446,7 @@ export default function HomePage() {
                     </div>
                   </div>
                   <p className="mt-4 font-mono text-xs text-on-surface-variant">
-                    4 Study Formats · Max ~70ch reading measure
+                    4 Study Formats · Print-ready editorial outlines
                   </p>
                 </div>
               </GlowBorderCard>

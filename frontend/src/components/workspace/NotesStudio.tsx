@@ -134,7 +134,7 @@ export function NotesStudio({
             aria-label="Optional focus topic"
             value={focusTopic}
             onChange={(e) => setFocusTopic(e.target.value)}
-            placeholder="Optional focus topic (e.g., Softmax scaling & causal masking)..."
+            placeholder="Focus topic (optional)..."
             className="min-h-10 flex-1 rounded-[6px] border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant"
           />
           <div className="flex items-center gap-2">
