@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
-  CheckCircle2,
   FileText,
   Film,
-  Loader2,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   Presentation,
   Trash2,
@@ -14,6 +14,8 @@ import {
   X,
   XCircle,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { UnderlineTabs } from "@/components/ui/underline-tabs";
 import { useModalDialog } from "@/hooks/useDialogDismiss";
 import { deleteSource, ingestFileSource, ingestTextSource, ingestYouTubeSource } from "@/lib/api";
 import type { SourceItem } from "@/lib/types";
@@ -24,16 +26,28 @@ interface SourcesRailProps {
   isDemo: boolean;
   sources: SourceItem[];
   highlightedSourceTitle?: string | null;
+  highlightNonce?: number;
   completeSourceRequest?: { id: string; nonce: number } | null;
+  collapsed?: boolean;
+  onToggleCollapse?: () => void;
   onSourcesChanged: () => Promise<void>;
 }
+
+const SOURCE_TABS = [
+  { id: "youtube" as const, label: "Paste Link" },
+  { id: "file" as const, label: "Upload File" },
+  { id: "text" as const, label: "Paste Notes" },
+];
 
 export function SourcesRail({
   studySetId,
   isDemo,
   sources,
   highlightedSourceTitle,
+  highlightNonce = 0,
   completeSourceRequest,
+  collapsed = false,
+  onToggleCollapse,
   onSourcesChanged,
 }: SourcesRailProps) {
   const [modalOpen, setModalOpen] = useState(false);
@@ -42,15 +56,26 @@ export function SourcesRail({
   const [textTitle, setTextTitle] = useState("");
   const [textBody, setTextBody] = useState("");
   const [completingSourceId, setCompletingSourceId] = useState<string | null>(null);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [selectedSourceId, setSelectedSourceId] = useState<string | null>(null);
+  const [pendingDeleteSource, setPendingDeleteSource] = useState<SourceItem | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [railError, setRailError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const rowRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
   const { dialogRef, handleCancel, handleBackdropClick } = useModalDialog(modalOpen, () =>
     setModalOpen(false)
   );
+  const {
+    dialogRef: deleteDialogRef,
+    handleCancel: handleDeleteCancel,
+    handleBackdropClick: handleDeleteBackdrop,
+  } = useModalDialog(Boolean(pendingDeleteSource), () => {
+    if (!deletingId) setPendingDeleteSource(null);
+  });
 
   const openTranscriptCompletion = useCallback((src: SourceItem) => {
     setCompletingSourceId(src.id);
@@ -68,6 +93,17 @@ export function SourcesRail({
       openTranscriptCompletion(match);
     }
   }, [completeSourceRequest, sources, openTranscriptCompletion]);
+
+  useEffect(() => {
+    if (!highlightedSourceTitle) return;
+    const match = sources.find((s) =>
+      s.title.toLowerCase().includes(highlightedSourceTitle.toLowerCase().slice(0, 16))
+    );
+    if (match) {
+      setSelectedSourceId(match.id);
+      rowRefs.current[match.id]?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }, [highlightedSourceTitle, highlightNonce, sources]);
 
   const handleYouTubeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -131,13 +167,14 @@ export function SourcesRail({
     }
   };
 
-  const handleDelete = async (sourceId: string) => {
-    if (isDemo) return;
+  const handleConfirmDelete = async () => {
+    if (isDemo || !pendingDeleteSource) return;
+    const targetId = pendingDeleteSource.id;
     setRailError("");
-    setDeletingId(sourceId);
+    setDeletingId(targetId);
     try {
-      await deleteSource(studySetId, sourceId);
-      setConfirmDeleteId(null);
+      await deleteSource(studySetId, targetId);
+      setPendingDeleteSource(null);
       await onSourcesChanged();
     } catch (err) {
       setRailError(err instanceof Error ? err.message : "Could not remove source");
@@ -147,153 +184,207 @@ export function SourcesRail({
   };
 
   const renderIcon = (type: SourceItem["source_type"]) => {
-    if (type === "youtube") return <Film className="h-3.5 w-3.5 text-secondary" strokeWidth={1.5} />;
-    if (type === "pptx") return <Presentation className="h-3.5 w-3.5 text-secondary" strokeWidth={1.5} />;
-    return <FileText className="h-3.5 w-3.5 text-secondary" strokeWidth={1.5} />;
+    if (type === "youtube") return <Film className="h-4 w-4 shrink-0 text-ink-2" strokeWidth={1.5} />;
+    if (type === "pptx")
+      return <Presentation className="h-4 w-4 shrink-0 text-ink-2" strokeWidth={1.5} />;
+    return <FileText className="h-4 w-4 shrink-0 text-ink-2" strokeWidth={1.5} />;
   };
 
+  const inputBase =
+    "h-10 w-full rounded-[8px] border border-line bg-card px-3 text-[15px] text-ink placeholder:text-ink-muted transition-colors hover:border-line-hover focus:border-[var(--ll-focus)] focus:outline-none focus-visible:outline-none focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--ll-focus)_18%,transparent)]";
+
+  if (collapsed) {
+    return (
+      <aside
+        data-surface=""
+        className="flex h-full w-14 flex-col items-center justify-between border-r border-line bg-rail py-3"
+      >
+        <div className="flex flex-col items-center gap-2">
+          {onToggleCollapse && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={onToggleCollapse}
+              aria-label="Expand sources rail"
+              title="Expand sources"
+            >
+              <PanelLeftOpen className="h-4 w-4" strokeWidth={1.5} />
+            </Button>
+          )}
+          <span className="font-mono text-[11px] font-medium tabular-nums text-ink-muted">
+            {sources.length}
+          </span>
+          <div className="mt-1 flex flex-col items-center gap-1">
+            {sources.map((src) => (
+              <button
+                key={src.id}
+                type="button"
+                title={src.title}
+                onClick={() => {
+                  setSelectedSourceId(src.id);
+                  onToggleCollapse?.();
+                }}
+                className={cn(
+                  "flex h-9 w-9 items-center justify-center rounded-[6px] transition-colors hover:bg-sunken",
+                  selectedSourceId === src.id && "border border-line bg-card"
+                )}
+              >
+                {renderIcon(src.source_type)}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          disabled={isDemo}
+          onClick={() => {
+            setCompletingSourceId(null);
+            setError("");
+            setModalOpen(true);
+          }}
+          aria-label="Add study source"
+          title={isDemo ? "Sample sources are read-only" : "Add study source"}
+        >
+          <Plus className="h-4 w-4" strokeWidth={1.5} />
+        </Button>
+      </aside>
+    );
+  }
+
   return (
-    <aside className="flex h-full flex-col justify-between bg-surface-container-low lg:border-r lg:border-outline-variant">
-      <div className="flex-1 overflow-y-auto p-4">
-        <div className="mb-3 flex items-center justify-between border-b border-outline-variant pb-2.5">
+    <aside
+      data-surface=""
+      className="flex h-full flex-col justify-between bg-rail lg:border-r lg:border-line"
+    >
+      <div className="flex-1 overflow-y-auto overscroll-contain">
+        <div className="flex items-center justify-between border-b border-line px-4 py-3">
           <div className="flex items-center gap-2">
-            <h2 className="font-mono text-xs font-medium uppercase tracking-wider text-on-surface-variant">
+            <h2 className="text-sm font-medium text-ink">
               Sources
             </h2>
-            <span className="rounded-[4px] border border-outline-variant bg-surface-container px-1.5 py-0.5 font-mono text-[11px] text-on-surface">
-              {sources.length}
+            <span className="font-mono text-xs tabular-nums text-ink-muted">
+              ({sources.length})
             </span>
           </div>
-          {isDemo && (
-            <span className="rounded-[4px] border border-secondary/35 bg-secondary-container px-2 py-0.5 font-mono text-[10px] font-medium uppercase text-secondary">
-              Sample
-            </span>
+          {onToggleCollapse && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={onToggleCollapse}
+              aria-label="Collapse sources rail"
+              title="Collapse sources"
+              className="hidden xl:inline-flex"
+            >
+              <PanelLeftClose className="h-4 w-4" strokeWidth={1.5} />
+            </Button>
           )}
         </div>
 
-        <div className="space-y-2.5">
-          {railError && (
-            <p className="flex items-start gap-2 rounded-[6px] border border-error/40 bg-error-container p-2.5 text-xs text-error">
-              <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
-              <span>{railError}</span>
-            </p>
-          )}
+        {railError && (
+          <div className="mx-3 mt-3 flex items-start gap-2 rounded-[8px] border border-[var(--ll-error-border)] bg-[var(--ll-error-bg)] p-2.5 text-[13px] text-error">
+            <XCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
+            <span>{railError}</span>
+          </div>
+        )}
+
+        <div className="divide-y divide-line">
           {sources.map((src, idx) => {
             const isHighlighted =
-              highlightedSourceTitle &&
-              src.title.toLowerCase().includes(highlightedSourceTitle.toLowerCase().slice(0, 16));
-            const isConfirmingDelete = confirmDeleteId === src.id;
-            const isDeleting = deletingId === src.id;
+              Boolean(highlightedSourceTitle) &&
+              src.title.toLowerCase().includes(highlightedSourceTitle!.toLowerCase().slice(0, 16));
+            const isActive = selectedSourceId === src.id || isHighlighted;
+
             return (
               <div
-                key={src.id}
+                key={`${src.id}-${isHighlighted ? highlightNonce : 0}`}
+                ref={(el) => {
+                  rowRefs.current[src.id] = el;
+                }}
                 className={cn(
-                  "group rounded-[8px] border p-3 transition-colors",
-                  isHighlighted
-                    ? "border-secondary bg-secondary-container"
-                    : "border-outline-variant bg-surface-container hover:bg-surface-container-high"
+                  "group relative min-h-[56px] px-4 py-3 transition-colors duration-150",
+                  isActive
+                    ? "border-l-2 border-l-ink bg-card pl-[14px]"
+                    : "hover:bg-sunken",
+                  isHighlighted && "ll-source-flash"
                 )}
               >
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <div className="inline-flex items-center gap-1.5 rounded-[4px] border border-secondary/30 bg-secondary-container px-1.5 py-0.5">
-                    {renderIcon(src.source_type)}
-                    <span className="font-mono text-[10px] font-medium uppercase tracking-wider text-secondary">
-                      {src.source_type}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    {src.status === "ready" ? (
-                      <span className="inline-flex items-center gap-1 rounded-[4px] border border-tertiary/35 bg-tertiary-container px-1.5 py-0.5 font-mono text-[10px] text-tertiary">
-                        <CheckCircle2 className="h-3 w-3 shrink-0" strokeWidth={1.5} />
-                        Ready
-                      </span>
-                    ) : src.status === "failed" ? (
-                      <span className="inline-flex items-center gap-1 rounded-[4px] border border-error/35 bg-error-container px-1.5 py-0.5 font-mono text-[10px] text-error">
-                        <XCircle className="h-3 w-3 shrink-0" strokeWidth={1.5} />
-                        Failed
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 rounded-[4px] border border-warning/35 bg-warning-container px-1.5 py-0.5 font-mono text-[10px] text-warning">
-                        <AlertTriangle className="h-3 w-3 shrink-0" strokeWidth={1.5} />
-                        {src.status === "needs_transcript" ? "Transcript Needed" : src.status}
-                      </span>
-                    )}
-                    {!isDemo && (
-                      <button
-                        type="button"
-                        disabled={isDeleting}
-                        onClick={() =>
-                          setConfirmDeleteId((prev) => (prev === src.id ? null : src.id))
-                        }
-                        aria-label={`Remove ${src.title}`}
-                        title="Remove source"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-outline-variant bg-surface-container-lowest text-on-surface-variant transition-colors hover:border-error/40 hover:bg-error-container hover:text-error disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                <p
-                  title={src.title}
-                  className="line-clamp-2 text-sm font-medium leading-snug text-on-surface"
-                >
-                  {src.title.split("_").map((part, partIdx, arr) => (
-                    <span key={partIdx}>
-                      {part}
-                      {partIdx < arr.length - 1 && (
-                        <>
-                          _<wbr />
-                        </>
-                      )}
-                    </span>
-                  ))}
-                </p>
-
-                <div className="mt-2 flex items-center justify-between font-mono text-[11px] text-on-surface-variant">
-                  <span>Source #{idx + 1}</span>
-                  <span>~{src.token_estimate.toLocaleString()} tokens</span>
-                </div>
-
-                {(src.status === "needs_transcript" || src.status === "failed") && src.error_message && (
-                  <p className="mt-2 rounded-[6px] border border-outline-variant bg-surface-container-low p-2 text-[11px] leading-relaxed text-on-surface-variant">
-                    {src.error_message}
-                  </p>
-                )}
-
-                {src.status === "needs_transcript" && (
+                <div className="flex items-start justify-between gap-2">
                   <button
                     type="button"
-                    onClick={() => openTranscriptCompletion(src)}
-                    className="mt-2.5 w-full rounded-[6px] border border-warning/40 bg-warning-container py-1.5 text-xs font-medium text-warning transition hover:opacity-90"
+                    onClick={() => setSelectedSourceId(src.id)}
+                    className="flex min-w-0 flex-1 items-start gap-2.5 rounded-[4px] text-left focus-visible:outline-2"
                   >
-                    Paste Transcript / .SRT
+                    <span className="mt-0.5">{renderIcon(src.source_type)}</span>
+                    <span className="min-w-0">
+                      <span
+                        title={src.title}
+                        className="line-clamp-2 block text-[14px] font-medium leading-snug text-ink"
+                      >
+                        {src.title}
+                      </span>
+                      <span className="mt-1 block text-xs text-ink-muted tabular-nums">
+                        {src.source_type === "youtube"
+                          ? "Video lecture"
+                          : src.source_type === "pptx"
+                            ? "Slide deck"
+                            : src.source_type === "pdf"
+                              ? "PDF document"
+                              : src.source_type === "docx"
+                                ? "Word document"
+                                : "Text note"}{" "}
+                        · #{idx + 1}
+                      </span>
+                    </span>
                   </button>
-                )}
 
-                {isConfirmingDelete && !isDemo && (
-                  <div className="mt-2.5 flex items-center justify-between gap-2 rounded-[6px] border border-error/35 bg-error-container px-2.5 py-2">
-                    <span className="text-xs font-medium text-error">Remove source?</span>
-                    <div className="flex items-center gap-1.5">
-                      <button
+                  {!isDemo && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      disabled={deletingId === src.id}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setPendingDeleteSource(src);
+                      }}
+                      aria-label={`Remove ${src.title}`}
+                      title="Remove source"
+                    >
+                      <Trash2 className="h-4 w-4" strokeWidth={1.5} />
+                    </Button>
+                  )}
+                </div>
+
+                {(src.status === "needs_transcript" || src.status === "failed") && (
+                  <div className="mt-2.5 rounded-[8px] border border-[var(--ll-warning-border)] bg-[var(--ll-warning-bg)] p-2.5 text-[12px] text-warning">
+                    <p className="flex items-start gap-1.5 leading-snug">
+                      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+                      <span>
+                        {src.error_message ||
+                          (src.status === "needs_transcript"
+                            ? "Transcript required to index this lecture."
+                            : "Failed to index source.")}
+                      </span>
+                    </p>
+                    {src.status === "needs_transcript" && (
+                      <Button
                         type="button"
-                        disabled={isDeleting}
-                        onClick={() => setConfirmDeleteId(null)}
-                        className="min-h-7 rounded-[6px] border border-outline-variant bg-surface-container px-2.5 py-1 text-xs font-medium text-on-surface transition hover:bg-surface-container-high disabled:opacity-50"
+                        variant="secondary"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openTranscriptCompletion(src);
+                        }}
+                        className="mt-2 w-full"
                       >
-                        Cancel
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isDeleting}
-                        onClick={() => handleDelete(src.id)}
-                        className="inline-flex min-h-7 items-center gap-1 rounded-[6px] border border-error bg-surface-container-lowest px-2.5 py-1 text-xs font-medium text-error transition hover:bg-error-container disabled:opacity-60"
-                      >
-                        {isDeleting && <Loader2 className="h-3 w-3 animate-spin" strokeWidth={1.5} />}
-                        <span>{isDeleting ? "Removing…" : "Confirm"}</span>
-                      </button>
-                    </div>
+                        Paste transcript / .SRT
+                      </Button>
+                    )}
                   </div>
                 )}
               </div>
@@ -302,9 +393,11 @@ export function SourcesRail({
         </div>
       </div>
 
-      <div className="border-t border-outline-variant p-4">
-        <button
+      <div className="border-t border-line p-3 pb-16 lg:pb-3">
+        <Button
           type="button"
+          variant="secondary"
+          size="sm"
           disabled={isDemo}
           onClick={() => {
             setCompletingSourceId(null);
@@ -313,64 +406,67 @@ export function SourcesRail({
           }}
           title={
             isDemo
-              ? "Demo set is read-only — create a new Study Set from Home to upload your own"
+              ? "Sample notebook is read-only — create a new notebook from Home to add sources"
               : "Add YouTube, PDF, PPTX, DOCX, or text"
           }
-          className="flex min-h-10 w-full items-center justify-center gap-2 rounded-[6px] border border-outline-variant bg-surface-container px-4 py-2 text-xs font-medium text-on-surface transition hover:bg-surface-container-high disabled:cursor-not-allowed disabled:bg-surface-container-highest disabled:text-on-surface-variant"
+          className="w-full"
         >
-          <Plus className="h-4 w-4 text-primary" strokeWidth={1.5} />
-          <span>{isDemo ? "Sample Sources Locked" : "Add Study Source"}</span>
-        </button>
+          <Plus className="h-4 w-4" strokeWidth={1.5} />
+          <span>{isDemo ? "Read-only sample" : "Add source"}</span>
+        </Button>
       </div>
 
+      {/* Add Source Modal */}
       {modalOpen && (
         <dialog
           ref={dialogRef}
           onCancel={handleCancel}
           onClick={handleBackdropClick}
           aria-label="Add study source"
-          className="m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-[8px] border border-outline-variant bg-surface-container p-0 text-on-surface"
+          className="m-0 mt-auto max-h-[90vh] w-full max-w-none overflow-y-auto rounded-t-[16px] border border-line bg-popover p-0 text-ink shadow-paper-3 sm:m-auto sm:w-[calc(100%-2rem)] sm:max-w-[520px] sm:rounded-[16px]"
         >
           <div className="p-6">
-            <div className="mb-4 flex items-center justify-between border-b border-outline-variant pb-3">
-              <h3 className="font-serif text-xl font-semibold text-on-surface">
-                {completingSourceId ? "Complete YouTube Transcript" : "Add Study Material"}
-              </h3>
-              <button
+            <div
+              aria-hidden="true"
+              className="mx-auto mb-3 h-1 w-9 rounded-full bg-line-strong sm:hidden"
+            />
+
+            <div className="mb-4 flex items-start justify-between gap-3 border-b border-line pb-4">
+              <div>
+                <h3 className="font-display text-[22px] font-medium text-ink">
+                  {completingSourceId ? "Complete lecture transcript" : "Add study source"}
+                </h3>
+                <p className="mt-0.5 text-sm text-ink-muted">
+                  Attach readings or lectures to ground notes, cards, and tutor replies.
+                </p>
+              </div>
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon"
                 onClick={() => setModalOpen(false)}
                 aria-label="Close modal"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
               >
                 <X className="h-4 w-4" strokeWidth={1.5} />
-              </button>
+              </Button>
             </div>
 
             {!completingSourceId && (
-              <div className="mb-4 grid grid-cols-3 gap-1.5">
-                {(["youtube", "file", "text"] as const).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => {
-                      setTab(t);
-                      setError("");
-                    }}
-                    className={cn(
-                      "rounded-[6px] border py-2 text-xs font-medium transition",
-                      tab === t
-                        ? "border-primary bg-primary-container text-on-primary"
-                        : "border-outline-variant bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
-                    )}
-                  >
-                    {t === "youtube" ? "YouTube URL" : t === "file" ? "Upload File" : "Paste Notes"}
-                  </button>
-                ))}
-              </div>
+              <UnderlineTabs
+                items={SOURCE_TABS}
+                value={tab}
+                onChange={(t) => {
+                  setTab(t);
+                  setError("");
+                }}
+                layoutId="sources-modal-tab"
+                ariaLabel="Source format"
+                className="mb-5"
+              />
             )}
 
             {error && (
-              <p className="mb-3 flex items-start gap-2 rounded-[6px] border border-error/40 bg-error-container p-3 text-xs text-error">
+              <p className="mb-4 flex items-start gap-2 rounded-[8px] border border-[var(--ll-error-border)] bg-[var(--ll-error-bg)] p-3 text-[13px] text-error">
                 <XCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
                 <span>{error}</span>
               </p>
@@ -381,7 +477,7 @@ export function SourcesRail({
                 <div>
                   <label
                     htmlFor="source-youtube-url"
-                    className="mb-1.5 block text-xs font-medium text-on-surface-variant"
+                    className="mb-2 block text-[13px] font-medium text-ink-2"
                   >
                     YouTube lecture link
                   </label>
@@ -391,23 +487,25 @@ export function SourcesRail({
                     required
                     value={youtubeUrl}
                     onChange={(e) => setYoutubeUrl(e.target.value)}
-                    placeholder="https://www.youtube.com/watch?v=..."
-                    className="w-full rounded-[6px] border border-outline-variant bg-surface-container-lowest px-3 py-2.5 font-mono text-xs text-on-surface placeholder:text-on-surface-variant"
+                    placeholder="https://youtube.com/watch?v=..."
+                    className={cn(inputBase, "font-mono text-sm")}
                   />
                 </div>
-                <button
+                <Button
                   type="submit"
-                  disabled={busy}
-                  className="flex min-h-10 w-full items-center justify-center gap-2 rounded-[6px] border border-primary bg-primary-container py-2 text-sm font-medium text-on-primary transition hover:opacity-90 disabled:opacity-60"
+                  variant="primary"
+                  size="lg"
+                  loading={busy}
+                  loadingLabel="Indexing…"
+                  className="w-full"
                 >
-                  {busy && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />}
-                  <span>{busy ? "Extracting Captions…" : "Ingest YouTube Lecture"}</span>
-                </button>
+                  Add YouTube lecture
+                </Button>
               </form>
             )}
 
             {tab === "file" && (
-              <div className="space-y-4">
+              <div className="space-y-3">
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -422,60 +520,142 @@ export function SourcesRail({
                   type="button"
                   disabled={busy}
                   onClick={() => fileInputRef.current?.click()}
-                  className="flex w-full flex-col items-center justify-center rounded-[6px] border border-dashed border-outline-variant bg-surface-container-lowest px-6 py-9 text-center transition hover:bg-surface-container-high"
-                >
-                  {busy ? (
-                    <Loader2 className="mb-2 h-6 w-6 animate-spin text-secondary" strokeWidth={1.5} />
-                  ) : (
-                    <Upload className="mb-2 h-6 w-6 text-secondary" strokeWidth={1.5} />
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setIsDragging(true);
+                  }}
+                  onDragLeave={() => setIsDragging(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setIsDragging(false);
+                    const f = e.dataTransfer.files?.[0];
+                    if (f) handleFileUpload(f);
+                  }}
+                  className={cn(
+                    "flex w-full flex-col items-center justify-center rounded-[12px] border px-6 py-10 text-center transition-colors",
+                    isDragging
+                      ? "border-solid border-[var(--ll-focus)] bg-card"
+                      : "border-dashed border-line-strong bg-sunken hover:border-line-hover"
                   )}
-                  <span className="text-sm font-medium text-on-surface">
-                    {busy ? "Parsing & Indexing Chunks…" : "Select PDF, PPTX, DOCX, TXT, or SRT/VTT"}
+                >
+                  <Upload className="mb-2 h-5 w-5 text-ink-2" strokeWidth={1.5} />
+                  <span className="text-sm font-medium text-ink">
+                    {busy
+                      ? "Parsing & indexing chunks…"
+                      : isDragging
+                        ? "Release to add"
+                        : "Select or drop document"}
                   </span>
-                  <span className="mt-1 font-mono text-xs text-on-surface-variant">
-                    Max 15 MB · Auto OCR fallback for scanned PDFs
+                  <span className="mt-1 font-mono text-[11px] text-ink-muted">
+                    PDF · PPTX · DOCX · TXT · MD · SRT · VTT
                   </span>
                 </button>
               </div>
             )}
 
             {tab === "text" && (
-              <form onSubmit={handleTextSubmit} className="space-y-3">
+              <form onSubmit={handleTextSubmit} className="space-y-4">
                 {completingSourceId && (
-                  <p className="flex items-start gap-2 rounded-[6px] border border-warning/35 bg-warning-container p-2.5 text-xs text-warning">
+                  <p className="flex items-start gap-2 rounded-[8px] border border-[var(--ll-warning-border)] bg-[var(--ll-warning-bg)] p-3 text-[13px] text-warning">
                     <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
                     <span>
-                      YouTube blocked automated fetching from the cloud worker. Paste the video transcript below to finish indexing.
+                      Automated captions were unavailable. Paste the transcript below to finish indexing.
                     </span>
                   </p>
                 )}
-                <input
-                  type="text"
-                  aria-label="Source title"
-                  value={textTitle}
-                  onChange={(e) => setTextTitle(e.target.value)}
-                  placeholder="Source Title (e.g., Week 4 Lecture Transcript)"
-                  className="w-full rounded-[6px] border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant"
-                />
-                <textarea
-                  rows={6}
-                  required
-                  aria-label="Study material transcript or notes"
-                  value={textBody}
-                  onChange={(e) => setTextBody(e.target.value)}
-                  placeholder="Paste lecture transcript, textbook chapter, or notes here..."
-                  className="w-full rounded-[6px] border border-outline-variant bg-surface-container-lowest p-3 text-sm leading-relaxed text-on-surface placeholder:text-on-surface-variant"
-                />
-                <button
+                <div>
+                  <label
+                    htmlFor="source-text-title"
+                    className="mb-2 block text-[13px] font-medium text-ink-2"
+                  >
+                    Source title
+                  </label>
+                  <input
+                    id="source-text-title"
+                    type="text"
+                    aria-label="Source title"
+                    value={textTitle}
+                    onChange={(e) => setTextTitle(e.target.value)}
+                    placeholder="Week 4 Lecture Transcript"
+                    className={inputBase}
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="source-text-body"
+                    className="mb-2 block text-[13px] font-medium text-ink-2"
+                  >
+                    Study material transcript or notes
+                  </label>
+                  <textarea
+                    id="source-text-body"
+                    rows={6}
+                    required
+                    aria-label="Study material transcript or notes"
+                    value={textBody}
+                    onChange={(e) => setTextBody(e.target.value)}
+                    placeholder="Paste lecture transcript, chapter excerpt, or notes..."
+                    className="min-h-[120px] w-full rounded-[8px] border border-line bg-card p-3 text-[15px] leading-relaxed text-ink placeholder:text-ink-muted transition-colors hover:border-line-hover focus:border-[var(--ll-focus)] focus:outline-none"
+                  />
+                </div>
+                <Button
                   type="submit"
-                  disabled={busy}
-                  className="flex min-h-10 w-full items-center justify-center gap-2 rounded-[6px] border border-primary bg-primary-container py-2 text-sm font-medium text-on-primary transition hover:opacity-90 disabled:opacity-60"
+                  variant="primary"
+                  size="lg"
+                  loading={busy}
+                  loadingLabel="Indexing…"
+                  className="w-full"
                 >
-                  {busy && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />}
-                  <span>{busy ? "Indexing Text…" : "Save & Index Study Material"}</span>
-                </button>
+                  Save & index material
+                </Button>
               </form>
             )}
+          </div>
+        </dialog>
+      )}
+
+      {/* Delete Source Confirmation Dialog */}
+      {pendingDeleteSource && (
+        <dialog
+          ref={deleteDialogRef}
+          onCancel={handleDeleteCancel}
+          onClick={handleDeleteBackdrop}
+          aria-labelledby="delete-source-title"
+          className="m-0 mt-auto max-h-[90vh] w-full max-w-none rounded-t-[16px] border border-line bg-popover p-0 text-ink shadow-paper-3 sm:m-auto sm:w-[calc(100%-2rem)] sm:max-w-[440px] sm:rounded-[16px]"
+        >
+          <div className="p-6">
+            <div
+              aria-hidden="true"
+              className="mx-auto mb-3 h-1 w-9 rounded-full bg-line-strong sm:hidden"
+            />
+            <h3 id="delete-source-title" className="font-display text-[22px] font-medium text-ink">
+              Remove source?
+            </h3>
+            <p className="mt-1.5 text-sm leading-relaxed text-ink-2">
+              “{pendingDeleteSource.title}” and its indexed passages will be removed from this notebook.
+            </p>
+            <div className="mt-5 flex items-center justify-end gap-2 border-t border-line pt-4">
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                disabled={Boolean(deletingId)}
+                onClick={() => setPendingDeleteSource(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                size="md"
+                loading={Boolean(deletingId)}
+                loadingLabel="Removing…"
+                onClick={handleConfirmDelete}
+              >
+                <Trash2 className="h-4 w-4" strokeWidth={1.5} />
+                <span>Remove source</span>
+              </Button>
+            </div>
           </div>
         </dialog>
       )}

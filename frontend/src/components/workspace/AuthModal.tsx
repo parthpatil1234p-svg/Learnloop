@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, LogIn, X } from "lucide-react";
+import { ArrowUpRight, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useModalDialog } from "@/hooks/useDialogDismiss";
 import { AuthPanel } from "./AuthPanel";
 
@@ -10,9 +11,10 @@ interface AuthModalProps {
   open: boolean;
   onClose: () => void;
   onAuthSuccess: () => void;
+  guestNotebookCount?: number;
 }
 
-export function AuthModal({ open, onClose, onAuthSuccess }: AuthModalProps) {
+export function AuthModal({ open, onClose, onAuthSuccess, guestNotebookCount }: AuthModalProps) {
   const pathname = usePathname() || "/";
   const { dialogRef, handleCancel, handleBackdropClick } = useModalDialog(open, onClose);
 
@@ -26,39 +28,48 @@ export function AuthModal({ open, onClose, onAuthSuccess }: AuthModalProps) {
       onCancel={handleCancel}
       onClick={handleBackdropClick}
       aria-labelledby="auth-modal-title"
-      className="m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-[8px] border border-outline-variant bg-surface-container p-0 text-on-surface"
+      className="m-0 mt-auto max-h-[90vh] w-full max-w-none overflow-y-auto rounded-t-[16px] border border-line bg-popover p-0 text-ink shadow-paper-3 sm:m-auto sm:w-[calc(100%-2rem)] sm:max-w-[480px] sm:rounded-[16px]"
     >
       <div className="p-6">
-        <div className="mb-4 flex items-center justify-between gap-2 border-b border-outline-variant pb-3">
-          <div className="flex min-w-0 items-center gap-2">
-            <LogIn className="h-4 w-4 shrink-0 text-primary" strokeWidth={1.5} />
-            <h2 id="auth-modal-title" className="truncate font-serif text-lg font-semibold text-on-surface sm:text-xl">
+        <div
+          aria-hidden="true"
+          className="mx-auto mb-3 h-1 w-9 rounded-full bg-line-strong sm:hidden"
+        />
+
+        <div className="mb-4 flex items-start justify-between gap-2 border-b border-line pb-4">
+          <div className="min-w-0">
+            <h2 id="auth-modal-title" className="truncate font-display text-[22px] font-medium text-ink">
               Sign in to Learnloop
             </h2>
+            <p className="mt-0.5 text-sm text-ink-muted">
+              Keep study notebooks synced across sessions.
+            </p>
           </div>
           <div className="flex shrink-0 items-center gap-1">
             <Link
               href={fullPageHref}
               onClick={onClose}
-              className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-[6px] border border-outline-variant bg-surface-container-low px-2.5 font-mono text-[11px] text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface"
+              className="ll-touch-target inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-[6px] px-2 font-mono text-[11px] text-ink-2 transition-colors hover:bg-sunken hover:text-ink"
             >
               <span>Full page</span>
-              <ArrowUpRight className="h-3 w-3 shrink-0" strokeWidth={1.5} />
+              <ArrowUpRight className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
             </Link>
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon"
               onClick={onClose}
               aria-label="Close sign in"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface"
             >
               <X className="h-4 w-4" strokeWidth={1.5} />
-            </button>
+            </Button>
           </div>
         </div>
 
         <AuthPanel
           compact
           nextPath={pathname}
+          guestNotebookCount={guestNotebookCount}
           onSuccess={() => {
             onAuthSuccess();
             onClose();

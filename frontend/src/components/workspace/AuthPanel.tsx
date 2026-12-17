@@ -5,15 +5,15 @@ import Link from "next/link";
 import {
   AlertTriangle,
   ArrowRight,
-  BookMarked,
-  CheckCircle2,
   Eye,
   EyeOff,
   Loader2,
   LogOut,
-  Mail,
+  MailCheck,
   XCircle,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { claimGuestStudySets } from "@/lib/api";
 import { sanitizeRedirectPath } from "@/lib/authRedirect";
 import { isSupabaseConfigured } from "@/lib/env";
@@ -26,6 +26,7 @@ interface AuthPanelProps {
   nextPath?: string;
   initialError?: string;
   compact?: boolean;
+  guestNotebookCount?: number;
   onSuccess?: () => void;
   onAfterSignOut?: () => void;
 }
@@ -53,14 +54,17 @@ function GoogleMark() {
   );
 }
 
-/**
- * Shared editorial notebook authentication panel supporting password sign-in,
- * account creation, passwordless magic link, password reset, and Google OAuth.
- */
+const AUTH_MODES: readonly { id: AuthMode; label: string }[] = [
+  { id: "signin", label: "Sign In" },
+  { id: "signup", label: "Sign Up" },
+  { id: "magic", label: "Magic Link" },
+];
+
 export function AuthPanel({
   nextPath = "/",
   initialError = "",
   compact = false,
+  guestNotebookCount,
   onSuccess,
   onAfterSignOut,
 }: AuthPanelProps) {
@@ -69,6 +73,7 @@ export function AuthPanel({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [moveGuestNotebooks, setMoveGuestNotebooks] = useState(true);
   const [loading, setLoading] = useState(false);
   const [oauthLoading, setOauthLoading] = useState(false);
   const [resetLoading, setResetLoading] = useState(false);
@@ -118,7 +123,7 @@ export function AuthPanel({
 
     const supabase = getSupabaseBrowserClient();
     if (!supabase) {
-      setError("Supabase credentials are not configured yet. Guest Studio remains active.");
+      setError("Supabase credentials are not configured yet. Guest mode remains active.");
       return;
     }
 
@@ -148,7 +153,9 @@ export function AuthPanel({
         });
         if (signUpErr) throw signUpErr;
         if (data.session) {
-          await claimGuestStudySets().catch(() => null);
+          if (moveGuestNotebooks) {
+            await claimGuestStudySets().catch(() => null);
+          }
           onSuccess?.();
         } else {
           setMessage(
@@ -163,7 +170,9 @@ export function AuthPanel({
         password,
       });
       if (signInErr) throw signInErr;
-      await claimGuestStudySets().catch(() => null);
+      if (moveGuestNotebooks) {
+        await claimGuestStudySets().catch(() => null);
+      }
       onSuccess?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Authentication failed");
@@ -180,7 +189,7 @@ export function AuthPanel({
 
     const trimmedEmail = email.trim();
     if (!trimmedEmail) {
-      setError("Enter your account email above first so we know where to send the reset link.");
+      setError("Enter your email address first so we know where to send the reset link.");
       return;
     }
 
@@ -237,16 +246,18 @@ export function AuthPanel({
   if (activeEmail) {
     return (
       <div className="space-y-4">
-        <div className="rounded-[6px] border border-tertiary/35 bg-tertiary-container p-4">
-          <div className="flex items-start gap-2.5 text-tertiary">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
+        <div className="rounded-[12px] border border-[var(--ll-success-border)] bg-[var(--ll-success-bg)] p-4">
+          <div className="flex items-start gap-2.5 text-success">
+            <MailCheck className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
             <div className="min-w-0">
-              <p className="font-mono text-[11px] uppercase tracking-wider">Signed In</p>
-              <p className="mt-0.5 truncate text-sm font-medium text-on-surface">{activeEmail}</p>
+              <p className="text-xs font-medium text-success">
+                Signed in
+              </p>
+              <p className="mt-0.5 truncate text-sm font-medium text-ink">{activeEmail}</p>
             </div>
           </div>
-          <p className="mt-2 text-xs leading-relaxed text-on-surface-variant">
-            Your Study Notebooks, flashcard mastery ratings, quiz history, and tutor threads are synced.
+          <p className="mt-2 text-[13px] leading-relaxed text-ink-2">
+            Study notebooks, flashcard ratings, quiz attempts, and tutor threads sync automatically.
           </p>
         </div>
 
@@ -254,109 +265,61 @@ export function AuthPanel({
           <Link
             href={safeNext}
             onClick={() => onSuccess?.()}
-            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[6px] border border-primary bg-primary-container px-4 py-2 text-sm font-medium text-on-primary transition hover:opacity-90"
+            className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-[8px] border border-primary bg-primary px-4 text-sm font-medium text-primary-ink shadow-paper-1 transition hover:bg-primary-hover"
           >
-            <span>Continue to Learnloop</span>
+            <span>Continue</span>
             <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
           </Link>
-          <button
+          <Button
             type="button"
+            variant="secondary"
+            size="lg"
             disabled={signingOut}
             onClick={handleSignOutHere}
-            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[6px] border border-outline-variant bg-surface-container-low px-4 py-2 text-xs font-medium text-on-surface transition hover:border-error/45 hover:bg-error-container hover:text-error disabled:opacity-50"
           >
             {signingOut ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />
+              <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
             ) : (
-              <LogOut className="h-3.5 w-3.5" strokeWidth={1.5} />
+              <LogOut className="h-4 w-4" strokeWidth={1.5} />
             )}
-            <span>{signingOut ? "Signing out…" : "Sign Out"}</span>
-          </button>
+            <span>{signingOut ? "Signing out…" : "Sign out"}</span>
+          </Button>
         </div>
       </div>
     );
   }
 
+  const inputBase =
+    "h-10 w-full rounded-[8px] border border-line bg-card px-3 text-[15px] text-ink placeholder:text-ink-muted transition-colors hover:border-line-hover focus:border-[var(--ll-focus)] focus:outline-none focus-visible:outline-none focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--ll-focus)_18%,transparent)]";
+
   return (
     <div className="space-y-4">
       {!compact && (
-        <div className="border-b border-outline-variant pb-3">
-          <h2 className="font-serif text-xl font-semibold text-on-surface">
+        <div className="border-b border-line pb-3.5">
+          <h1 className="font-display text-[28px] font-medium leading-[1.15] tracking-[-0.015em] text-ink sm:text-[32px]">
             {mode === "signin"
               ? "Sign in to your notebook"
               : mode === "signup"
-                ? "Create your study account"
-                : "Sign in with a magic link"}
-          </h2>
-          <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">
+                ? "Create your account"
+                : "Sign in with a link"}
+          </h1>
+          <p className="mt-1 text-sm text-ink-muted">
             {mode === "signin"
-              ? "Access synced study sets, mastery progress, and quiz reviews."
+              ? "Sync notes, flashcard intervals, and quiz history across devices."
               : mode === "signup"
-                ? "Guest Study Sets created in this browser transfer into your new account."
-                : "Receive a passwordless sign-in link in your inbox."}
+                ? "Save your study sets permanently across sessions."
+                : "Receive a passwordless link in your inbox."}
           </p>
         </div>
       )}
 
-      {/* Mode Tabs */}
-      <div className="grid grid-cols-3 gap-1.5" role="tablist" aria-label="Authentication mode">
-        {(
-          [
-            { id: "signin", label: "Sign In", mobileLabel: "Sign In" },
-            { id: "signup", label: "Create Account", mobileLabel: "Sign Up" },
-            { id: "magic", label: "Magic Link", mobileLabel: "Magic Link" },
-          ] as const
-        ).map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={mode === item.id}
-            onClick={() => {
-              setMode(item.id);
-              setError("");
-              setMessage("");
-            }}
-            className={cn(
-              "min-h-9 whitespace-nowrap rounded-[6px] border px-2 py-1.5 text-xs font-medium transition",
-              mode === item.id
-                ? "border-primary bg-primary-container text-on-primary"
-                : "border-outline-variant bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
-            )}
-          >
-            <span className="sm:hidden">{item.mobileLabel}</span>
-            <span className="hidden sm:inline">{item.label}</span>
-          </button>
-        ))}
-      </div>
-
-      {!configured && (
-        <p className="flex items-start gap-2 rounded-[6px] border border-warning/35 bg-warning-container p-2.5 text-xs text-warning">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
-          <span>Supabase URL/Anon key not configured in environment — Guest mode remains fully active.</span>
-        </p>
-      )}
-
-      {error && (
-        <p className="flex items-start gap-2 rounded-[6px] border border-error/40 bg-error-container p-2.5 text-xs text-error">
-          <XCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
-          <span>{error}</span>
-        </p>
-      )}
-
-      {message && (
-        <p className="flex items-start gap-2 rounded-[6px] border border-tertiary/40 bg-tertiary-container p-2.5 text-xs text-tertiary">
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
-          <span>{message}</span>
-        </p>
-      )}
-
-      {/* Primary OAuth Option */}
-      <button
+      <Button
         type="button"
+        variant="secondary"
+        size="lg"
         disabled={!configured || oauthLoading || loading}
         onClick={handleGoogleOAuth}
-        className="flex min-h-11 w-full items-center justify-center gap-2.5 rounded-[6px] border border-outline-variant bg-surface-container-low px-4 py-2 text-sm font-medium text-on-surface transition hover:bg-surface-container-high disabled:cursor-not-allowed disabled:opacity-55"
+        className="w-full"
       >
         {oauthLoading ? (
           <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
@@ -364,22 +327,55 @@ export function AuthPanel({
           <GoogleMark />
         )}
         <span>{oauthLoading ? "Redirecting to Google…" : "Continue with Google"}</span>
-      </button>
+      </Button>
 
       <div className="flex items-center gap-3" aria-hidden="true">
-        <div className="h-px flex-1 bg-outline-variant" />
-        <span className="font-mono text-[11px] uppercase tracking-wider text-on-surface-variant">
-          or with email
+        <div className="h-px flex-1 bg-line" />
+        <span className="text-xs text-ink-muted">
+          or
         </span>
-        <div className="h-px flex-1 bg-outline-variant" />
+        <div className="h-px flex-1 bg-line" />
       </div>
 
-      {/* Email Form */}
-      <form onSubmit={handleSubmit} className="space-y-3.5">
+      <SegmentedControl
+        items={AUTH_MODES}
+        value={mode}
+        onChange={(next) => {
+          setMode(next);
+          setError("");
+          setMessage("");
+        }}
+        layoutId={`auth-mode-${compact ? "modal" : "page"}`}
+        ariaLabel="Authentication mode"
+        className="w-full justify-between"
+      />
+
+      {!configured && (
+        <p className="flex items-start gap-2 rounded-[8px] border border-[var(--ll-warning-border)] bg-[var(--ll-warning-bg)] p-2.5 text-[13px] text-warning">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
+          <span>Supabase auth is not configured in environment — Guest mode remains active.</span>
+        </p>
+      )}
+
+      {error && (
+        <p className="flex items-start gap-2 rounded-[8px] border border-[var(--ll-error-border)] bg-[var(--ll-error-bg)] p-2.5 text-[13px] text-error">
+          <XCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
+          <span>{error}</span>
+        </p>
+      )}
+
+      {message && (
+        <p className="flex items-start gap-2 rounded-[8px] border border-[var(--ll-success-border)] bg-[var(--ll-success-bg)] p-2.5 text-[13px] text-success">
+          <MailCheck className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
+          <span>{message}</span>
+        </p>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label
             htmlFor={`auth-email-${compact ? "modal" : "page"}`}
-            className="mb-1 block text-xs font-medium text-on-surface-variant"
+            className="mb-2 block text-[13px] font-medium text-ink-2"
           >
             Email address
           </label>
@@ -391,16 +387,16 @@ export function AuthPanel({
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="student@university.edu"
-            className="min-h-11 w-full rounded-[6px] border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant"
+            className={inputBase}
           />
         </div>
 
         {mode !== "magic" && (
           <div>
-            <div className="mb-1 flex items-center justify-between gap-2">
+            <div className="mb-2 flex items-center justify-between gap-2">
               <label
                 htmlFor={`auth-password-${compact ? "modal" : "page"}`}
-                className="text-xs font-medium text-on-surface-variant"
+                className="text-[13px] font-medium text-ink-2"
               >
                 Password
               </label>
@@ -409,9 +405,9 @@ export function AuthPanel({
                   type="button"
                   disabled={resetLoading}
                   onClick={handleForgotPassword}
-                  className="inline-flex min-h-6 items-center px-1 font-mono text-[11px] text-secondary hover:underline disabled:opacity-50"
+                  className="ll-touch-target inline-flex items-center font-mono text-[11px] text-cite hover:underline disabled:text-ink-disabled"
                 >
-                  {resetLoading ? "Sending reset…" : "Forgot password?"}
+                  {resetLoading ? "Sending…" : "Forgot password?"}
                 </button>
               )}
             </div>
@@ -425,69 +421,65 @@ export function AuthPanel({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Minimum 6 characters"
-                className="min-h-11 w-full rounded-[6px] border border-outline-variant bg-surface-container-lowest py-2 pl-3 pr-11 text-sm text-on-surface placeholder:text-on-surface-variant"
+                className={cn(inputBase, "pr-10")}
               />
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon"
                 onClick={() => setShowPassword((prev) => !prev)}
                 aria-label={showPassword ? "Hide password" : "Show password"}
-                className="absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-[6px] text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface"
+                className="absolute right-1 top-1/2 -translate-y-1/2"
               >
                 {showPassword ? (
                   <EyeOff className="h-4 w-4" strokeWidth={1.5} />
                 ) : (
                   <Eye className="h-4 w-4" strokeWidth={1.5} />
                 )}
-              </button>
+              </Button>
             </div>
-            {mode === "signup" && (
-              <p
-                className={cn(
-                  "mt-1.5 flex items-center gap-1.5 font-mono text-[11px]",
-                  password.length >= 6 ? "text-tertiary" : "text-on-surface-variant"
-                )}
-              >
-                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
-                <span>
-                  {password.length >= 6
-                    ? "Password length requirement met (6+ chars)"
-                    : "Use at least 6 characters"}
-                </span>
-              </p>
-            )}
           </div>
         )}
 
-        <button
-          type="submit"
-          disabled={loading || oauthLoading || !configured}
-          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[6px] border border-primary bg-primary-container px-4 py-2.5 text-sm font-medium text-on-primary transition hover:opacity-90 disabled:cursor-not-allowed disabled:border-outline-variant disabled:bg-surface-container-highest disabled:text-on-surface-variant"
-        >
-          {loading ? (
-            <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
-          ) : mode === "magic" ? (
-            <Mail className="h-4 w-4" strokeWidth={1.5} />
-          ) : (
-            <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
-          )}
-          <span>
-            {loading
-              ? mode === "magic"
-                ? "Sending link…"
-                : "Authenticating…"
-              : mode === "signin"
-                ? "Sign In with Email"
-                : mode === "signup"
-                  ? "Create Account"
-                  : "Send Magic Sign-In Link"}
-          </span>
-        </button>
-      </form>
+        <label className="block rounded-[12px] border border-line bg-rail p-3.5 text-left">
+          <div className="flex items-start gap-2.5">
+            <input
+              type="checkbox"
+              checked={moveGuestNotebooks}
+              onChange={(e) => setMoveGuestNotebooks(e.target.checked)}
+              className="mt-1 h-4 w-4 rounded-[4px] border-line accent-[var(--ll-primary)]"
+            />
+            <div>
+              <p className="text-[13px] font-medium text-ink">
+                Guest notebooks
+              </p>
+              <p className="mt-0.5 text-[13px] leading-snug text-ink-2">
+                {typeof guestNotebookCount === "number" && guestNotebookCount > 0
+                  ? `${guestNotebookCount} notebook${guestNotebookCount === 1 ? "" : "s"} on this device will move to your account.`
+                  : "Notebooks on this device will move to your account."}
+              </p>
+            </div>
+          </div>
+        </label>
 
-      <div className="flex items-start gap-2 rounded-[6px] border border-secondary/30 bg-secondary-container p-2.5 text-xs leading-relaxed text-secondary">
-        <BookMarked className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
-        <span>Guest notebooks in this browser migrate automatically as soon as you sign in.</span>
-      </div>
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          disabled={!configured || oauthLoading}
+          loading={loading}
+          loadingLabel={mode === "magic" ? "Sending link…" : "Signing in…"}
+          className="w-full"
+        >
+          <span>
+            {mode === "magic"
+              ? "Send magic link"
+              : mode === "signup"
+                ? "Create account & move"
+                : "Sign in & move"}
+          </span>
+        </Button>
+      </form>
     </div>
   );
 }

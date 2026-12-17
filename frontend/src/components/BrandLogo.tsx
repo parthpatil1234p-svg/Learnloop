@@ -2,15 +2,17 @@
 
 import { cn } from "@/lib/utils";
 
-type BrandLogoSize = "sm" | "md";
+type BrandLogoSize = "xs" | "sm" | "md";
 
 interface BrandLogoProps {
   size?: BrandLogoSize;
   compactOnMobile?: boolean;
+  markOnly?: boolean;
   className?: string;
 }
 
 const SIZE_CLASSES: Record<BrandLogoSize, { icon: string; wordmark: string }> = {
+  xs: { icon: "h-5 w-5", wordmark: "text-[16px]" },
   sm: { icon: "h-7 w-7", wordmark: "text-[18px]" },
   md: { icon: "h-7 w-7", wordmark: "text-[20px]" },
 };
@@ -21,6 +23,7 @@ const SIZE_CLASSES: Record<BrandLogoSize, { icon: string; wordmark: string }> = 
 export function BrandLogo({
   size = "md",
   compactOnMobile = false,
+  markOnly = false,
   className,
 }: BrandLogoProps) {
   const dimensions = SIZE_CLASSES[size];
@@ -38,7 +41,7 @@ export function BrandLogo({
           width="64"
           height="64"
           rx="8"
-          className="fill-[#14213D] dark:fill-[#2C2A26]"
+          className="fill-[var(--ll-primary)] dark:fill-[#2C2A26]"
         />
         <rect
           x="1"
@@ -47,7 +50,7 @@ export function BrandLogo({
           height="62"
           rx="7"
           fill="none"
-          className="stroke-[#14213D] dark:stroke-[#4A463E]"
+          className="stroke-[var(--ll-primary)] dark:stroke-[var(--ll-border-strong)]"
           strokeWidth="2"
         />
         <path
@@ -73,15 +76,17 @@ export function BrandLogo({
           strokeLinejoin="round"
         />
       </svg>
-      <span
-        className={cn(
-          "font-serif font-semibold leading-none tracking-[-0.02em] text-on-surface",
-          dimensions.wordmark,
-          compactOnMobile ? "hidden sm:inline" : "inline"
-        )}
-      >
-        Learnloop
-      </span>
+      {!markOnly && (
+        <span
+          className={cn(
+            "font-display font-medium leading-none tracking-[-0.02em] text-ink",
+            dimensions.wordmark,
+            compactOnMobile ? "hidden sm:inline" : "inline"
+          )}
+        >
+          Learnloop
+        </span>
+      )}
     </span>
   );
 }

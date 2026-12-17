@@ -2,17 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import {
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  Eye,
-  Layers,
-  Loader2,
-  RotateCw,
-  XCircle,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Eye, Layers, XCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { CitationChip } from "@/components/ui/citation-chip";
 import { generateFlashcards, recordFlashcardProgress } from "@/lib/api";
 import { flashcardsToAnkiCsv, triggerFileDownload } from "@/lib/export";
 import type {
@@ -34,31 +26,18 @@ interface FlashcardsStudioProps {
   onCitationClick: (citation: CitationRef) => void;
 }
 
-const RATING_BADGE: Record<
-  "new" | FlashcardConfidence,
-  { label: string; className: string }
-> = {
-  new: {
-    label: "New",
-    className: "border-outline-variant bg-surface-container-low text-on-surface-variant",
-  },
-  again: {
-    label: "Learning · Again",
-    className: "border-error/40 bg-error-container text-error",
-  },
-  hard: {
-    label: "Hard",
-    className: "border-warning/40 bg-warning-container text-warning",
-  },
-  good: {
-    label: "Good · Review",
-    className: "border-secondary/40 bg-secondary-container text-secondary",
-  },
-  easy: {
-    label: "Easy · Mastered",
-    className: "border-tertiary/40 bg-tertiary-container text-tertiary",
-  },
-};
+const RATING_OPTIONS: {
+  id: FlashcardConfidence;
+  keyLabel: string;
+  label: string;
+  interval: string;
+  textClass?: string;
+}[] = [
+  { id: "again", keyLabel: "1", label: "Again", interval: "<1m", textClass: "text-error" },
+  { id: "hard", keyLabel: "2", label: "Hard", interval: "6m" },
+  { id: "good", keyLabel: "3", label: "Good", interval: "1d" },
+  { id: "easy", keyLabel: "4", label: "Easy", interval: "4d", textClass: "text-success" },
+];
 
 export function FlashcardsStudio({
   studySetId,
@@ -77,6 +56,8 @@ export function FlashcardsStudio({
   const [error, setError] = useState("");
   const [currentIdx, setCurrentIdx] = useState(0);
   const [flipped, setFlipped] = useState(false);
+  const [ratingsVisible, setRatingsVisible] = useState(false);
+  const [reviewCompleted, setReviewCompleted] = useState(false);
   const [showHint, setShowHint] = useState(false);
   const [confidenceMap, setConfidenceMap] = useState<Record<string, FlashcardConfidence>>(() => {
     const map: Record<string, FlashcardConfidence> = {};
@@ -94,18 +75,36 @@ export function FlashcardsStudio({
   useEffect(() => {
     setCurrentIdx(0);
     setFlipped(false);
+    setRatingsVisible(false);
+    setReviewCompleted(false);
     setShowHint(false);
   }, [deckArtifact?.id]);
+
+  useEffect(() => {
+    if (!flipped) {
+      setRatingsVisible(false);
+      return;
+    }
+    const timer = window.setTimeout(
+      () => setRatingsVisible(true),
+      prefersReducedMotion ? 0 : 180
+    );
+    return () => window.clearTimeout(timer);
+  }, [flipped, prefersReducedMotion]);
 
   const handleRate = useCallback(
     async (confidence: FlashcardConfidence) => {
       if (!activeCard || !deckArtifact) return;
       setConfidenceMap((prev) => ({ ...prev, [activeCard.id]: confidence }));
-      recordFlashcardProgress(studySetId, deckArtifact.id, activeCard.id, confidence).catch(() => null);
+      recordFlashcardProgress(studySetId, deckArtifact.id, activeCard.id, confidence).catch(
+        () => null
+      );
       if (currentIdx < cards.length - 1) {
         setFlipped(false);
         setShowHint(false);
         setCurrentIdx((i) => i + 1);
+      } else {
+        setReviewCompleted(true);
       }
     },
     [activeCard, cards.length, currentIdx, deckArtifact, studySetId]
@@ -125,7 +124,7 @@ export function FlashcardsStudio({
         target &&
         (["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"].includes(target.tagName) ||
           target.isContentEditable ||
-          (target.getAttribute("role") === "button" && target !== cardRef.current))
+          target.getAttribute("role") === "button")
       ) {
         return;
       }
@@ -172,32 +171,29 @@ export function FlashcardsStudio({
     const rating = confidenceMap[c.id];
     return rating === "good" || rating === "easy";
   }).length;
-  const masteryPct = cards.length > 0 ? Math.round((masteredCount / cards.length) * 100) : 0;
 
   const citationMeta = activeCard
     ? deck?.source_map?.find((s) => s.ref === activeCard.citation_ref)
     : undefined;
 
-  const activeStateKey: "new" | FlashcardConfidence = activeCard
-    ? confidenceMap[activeCard.id] || "new"
-    : "new";
-  const activeStateMeta = RATING_BADGE[activeStateKey];
-
   return (
-    <div ref={containerRef} className="mx-auto w-full max-w-[70ch] space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-outline-variant bg-surface-container p-4">
+    <div ref={containerRef} className="mx-auto w-full max-w-[640px] space-y-6">
+      {/* Quiet Deck Controls */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
         <div className="flex items-center gap-2">
-          <span className="font-mono text-xs text-on-surface-variant">Cards:</span>
+          <span className="text-[13px] font-medium text-ink-muted">
+            Cards
+          </span>
           {([8, 12, 16] as const).map((cnt) => (
             <button
               key={cnt}
               type="button"
               onClick={() => setCardCount(cnt)}
               className={cn(
-                "min-h-9 rounded-[6px] border px-3 py-1.5 font-mono text-xs font-medium transition",
+                "ll-touch-target h-[30px] rounded-[6px] border px-2.5 font-mono text-xs tabular-nums transition-colors",
                 cardCount === cnt
-                  ? "border-primary bg-primary-container text-on-primary"
-                  : "border-outline-variant bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
+                  ? "border-line-strong bg-card font-medium text-ink shadow-paper-1"
+                  : "border-transparent text-ink-muted hover:bg-sunken hover:text-ink"
               )}
             >
               {cnt}
@@ -207,8 +203,10 @@ export function FlashcardsStudio({
 
         <div className="flex items-center gap-2">
           {deck && (
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
               onClick={() =>
                 triggerFileDownload(
                   `${deck.deck_title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-anki.csv`,
@@ -216,68 +214,66 @@ export function FlashcardsStudio({
                   "text/csv;charset=utf-8"
                 )
               }
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-[6px] border border-outline-variant bg-surface-container-low px-3 py-1.5 text-xs font-medium text-on-surface transition hover:bg-surface-container-high"
             >
-              <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
-              <span>Export Anki CSV</span>
-            </button>
+              <Download className="h-4 w-4" strokeWidth={1.5} />
+              <span>Anki CSV</span>
+            </Button>
           )}
-          <button
+          <Button
             type="button"
-            disabled={loading || !hasReadySources}
+            variant="primary"
+            size="sm"
+            disabled={!hasReadySources}
+            loading={loading}
+            loadingLabel="Generating…"
             onClick={handleGenerate}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-[6px] border border-primary bg-primary-container px-4 py-1.5 text-xs font-medium text-on-primary transition hover:opacity-90 disabled:cursor-not-allowed disabled:border-outline-variant disabled:bg-surface-container-highest disabled:text-on-surface-variant"
           >
-            {loading ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />
-            ) : (
-              <Layers className="h-3.5 w-3.5" strokeWidth={1.5} />
-            )}
-            <span>{deck ? "New Deck" : "Generate Flashcards"}</span>
-          </button>
+            <span>{deck ? "New deck" : "Generate flashcards"}</span>
+          </Button>
         </div>
       </div>
 
       {error && (
-        <p className="flex items-start gap-2 rounded-[6px] border border-error/40 bg-error-container p-3 text-xs text-error">
+        <p className="flex items-start gap-2 rounded-[8px] border border-[var(--ll-error-border)] bg-[var(--ll-error-bg)] p-3 text-[13px] text-error">
           <XCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
           <span>{error}</span>
         </p>
       )}
 
       {!activeCard ? (
-        <div className="rounded-[8px] border border-dashed border-outline-variant bg-surface-container p-12 text-center">
-          <Layers className="mx-auto mb-3 h-6 w-6 text-on-surface-variant" strokeWidth={1.5} />
-          <p className="font-serif text-lg font-semibold text-on-surface">No flashcards yet</p>
-          <p className="mt-1 text-sm text-on-surface-variant">
-            Click Generate Flashcards to build an active recall index card deck.
+        <div className="rounded-[12px] border border-dashed border-line-strong bg-card p-12 text-center">
+          <Layers className="mx-auto mb-3 h-5 w-5 text-ink-muted" strokeWidth={1.5} />
+          <p className="font-display text-[20px] font-medium text-ink">No cards due</p>
+          <p className="mt-1 text-sm text-ink-muted">
+            Generate an active-recall deck from your notebook sources.
           </p>
+        </div>
+      ) : reviewCompleted ? (
+        <div className="rounded-[12px] border border-line bg-card p-12 text-center shadow-paper-1">
+          <Layers className="mx-auto mb-3 h-5 w-5 text-ink-muted" strokeWidth={1.5} />
+          <p className="font-display text-[20px] font-medium text-ink">No cards due</p>
+          <p className="mt-1 text-sm text-ink-muted tabular-nums">
+            {masteredCount} of {cards.length} marked Good or Easy.
+          </p>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            className="mt-4"
+            onClick={() => {
+              setReviewCompleted(false);
+              setCurrentIdx(0);
+              setFlipped(false);
+              setShowHint(false);
+            }}
+          >
+            Review all
+          </Button>
         </div>
       ) : (
         <div className="space-y-5">
-          {/* Mastery Header */}
-          <div className="rounded-[8px] border border-outline-variant bg-surface-container p-4">
-            <div className="mb-2 flex items-center justify-between font-mono text-xs">
-              <span className="text-on-surface">
-                Card {currentIdx + 1} of {cards.length}
-              </span>
-              <span className="inline-flex items-center gap-1.5 font-medium text-tertiary">
-                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
-                <span>
-                  {masteryPct}% Mastered ({masteredCount}/{cards.length})
-                </span>
-              </span>
-            </div>
-            <div className="h-2 w-full overflow-hidden rounded-[4px] bg-surface-container-high">
-              <div
-                className="h-full rounded-[4px] bg-tertiary transition-[width] duration-300"
-                style={{ width: `${masteryPct}%` }}
-              />
-            </div>
-          </div>
-
-          {/* Physical Index Card with Thin Top Rule */}
-          <div className="perspective-[1200px]">
+          {/* 16:10 Index Card */}
+          <div className="[perspective:1200px]">
             <motion.div
               ref={cardRef}
               role="button"
@@ -291,54 +287,48 @@ export function FlashcardsStudio({
                   setFlipped((f) => !f);
                 }
               }}
-              animate={{ rotateY: flipped ? 180 : 0 }}
+              animate={
+                prefersReducedMotion
+                  ? { opacity: 1 }
+                  : { rotateY: flipped ? 180 : 0 }
+              }
               transition={
                 prefersReducedMotion
-                  ? { duration: 0 }
-                  : { type: "spring", stiffness: 240, damping: 24 }
+                  ? { duration: 0.1 }
+                  : { duration: 0.32, ease: [0.65, 0, 0.35, 1] }
               }
               style={{ transformStyle: "preserve-3d" }}
-              className="relative min-h-[280px] w-full cursor-pointer select-none"
+              className="relative aspect-[16/10] min-h-[280px] w-full cursor-pointer select-none"
             >
-              {/* Front (Ruled Index Card — Yellow Accent Top Rule) */}
+              {/* Front Face */}
               <div
-                style={{ backfaceVisibility: "hidden" }}
-                className="absolute inset-0 flex flex-col justify-between rounded-[8px] border border-outline-variant border-t-[3px] border-t-highlight bg-surface-container p-6"
+                style={{
+                  backfaceVisibility: "hidden",
+                  boxShadow: "var(--ll-shadow-1), var(--ll-inset-paper)",
+                }}
+                className="absolute inset-0 flex flex-col justify-between overflow-hidden rounded-[12px] border border-line bg-card p-6 sm:p-10"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant pb-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs text-ink-muted">
+                    Question
+                  </span>
                   <div className="flex items-center gap-2">
-                    <span className="rounded-[4px] border border-outline-variant bg-surface-container-low px-2 py-0.5 font-mono text-[11px] uppercase text-on-surface-variant">
-                      {activeCard.difficulty}
-                    </span>
-                    <span
-                      className={cn(
-                        "inline-flex items-center gap-1 rounded-[4px] border px-2 py-0.5 font-mono text-[11px]",
-                        activeStateMeta.className
-                      )}
-                    >
-                      {activeStateKey === "easy" && (
-                        <CheckCircle2 className="h-3 w-3 shrink-0" strokeWidth={1.5} />
-                      )}
-                      <span>{activeStateMeta.label}</span>
+                    <CitationChip
+                      label={citationMeta ? citationMeta.locator : `Ref ${activeCard.citation_ref}`}
+                      citation={citationMeta}
+                      onInspectSource={onCitationClick}
+                    />
+                    <span className="font-mono text-xs tabular-nums text-ink-muted">
+                      {currentIdx + 1} / {cards.length}
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (citationMeta) onCitationClick(citationMeta);
-                    }}
-                    className="citation-chip inline-flex items-center px-2 py-0.5 transition"
-                  >
-                    [{citationMeta ? citationMeta.locator : `Ref ${activeCard.citation_ref}`}]
-                  </button>
                 </div>
 
-                <p className="my-auto px-2 text-center font-serif text-xl leading-[1.45] text-on-surface sm:text-[1.4rem]">
+                <p className="my-auto text-center font-display text-[22px] leading-[1.35] text-ink [text-wrap:balance] sm:text-[24px]">
                   {activeCard.front}
                 </p>
 
-                <div className="flex items-center justify-between gap-3 border-t border-outline-variant pt-3 text-xs text-on-surface-variant">
+                <div className="flex items-center justify-between gap-3 pb-1 text-xs text-ink-muted">
                   {activeCard.hint ? (
                     <button
                       type="button"
@@ -346,132 +336,121 @@ export function FlashcardsStudio({
                         e.stopPropagation();
                         setShowHint((h) => !h);
                       }}
-                      className="inline-flex min-h-6 items-center gap-1.5 py-0.5 font-medium text-secondary hover:underline"
+                      className="ll-touch-target inline-flex items-center gap-1.5 text-xs font-medium text-cite hover:underline"
                     >
                       <Eye className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
-                      <span>{showHint ? activeCard.hint : "Show Hint"}</span>
+                      <span>{showHint ? activeCard.hint : "Show hint"}</span>
                     </button>
                   ) : (
                     <span />
                   )}
-                  <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[11px]">
-                    <RotateCw className="h-3 w-3" strokeWidth={1.5} /> Space or click to flip
-                  </span>
+                  <span className="font-mono text-[11px] text-ink-muted">Space to flip</span>
                 </div>
+
+                <div
+                  aria-hidden="true"
+                  className="ll-index-lines pointer-events-none absolute inset-x-0 bottom-0 h-[3px]"
+                />
               </div>
 
-              {/* Back (Answer Face — Success Top Rule) */}
+              {/* Back Face */}
               <div
-                style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)" }}
-                className="absolute inset-0 flex flex-col justify-between rounded-[8px] border border-outline-variant border-t-[3px] border-t-tertiary bg-surface-container p-6"
+                style={{
+                  backfaceVisibility: "hidden",
+                  transform: "rotateY(180deg)",
+                  boxShadow: "var(--ll-shadow-1), var(--ll-inset-paper)",
+                }}
+                className="absolute inset-0 flex flex-col justify-between overflow-hidden rounded-[12px] border border-line bg-card p-6 sm:p-10"
               >
-                <div className="flex items-center justify-between border-b border-outline-variant pb-3">
-                  <span className="inline-flex items-center gap-1 rounded-[4px] border border-tertiary/40 bg-tertiary-container px-2 py-0.5 font-mono text-[11px] uppercase text-tertiary">
-                    <CheckCircle2 className="h-3 w-3" strokeWidth={1.5} />
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs text-ink-muted">
                     Answer
                   </span>
-                  <span
-                    className={cn(
-                      "rounded-[4px] border px-2 py-0.5 font-mono text-[11px]",
-                      activeStateMeta.className
-                    )}
-                  >
-                    {activeStateMeta.label}
+                  <span className="font-mono text-xs tabular-nums text-ink-muted">
+                    {currentIdx + 1} / {cards.length}
                   </span>
                 </div>
 
-                <p className="my-auto px-2 text-center text-[16px] leading-[1.65] text-on-surface">
+                <p className="my-auto text-center font-display text-[20px] leading-[1.45] text-ink [text-wrap:pretty] sm:text-[24px]">
                   {activeCard.back}
                 </p>
 
-                <div className="border-t border-outline-variant pt-3 text-center font-mono text-[11px] text-on-surface-variant">
-                  Rate recall below (1 Again · 2 Hard · 3 Good · 4 Easy)
+                <div className="flex items-center justify-between pb-1 font-mono text-[11px] text-ink-muted">
+                  <span>{masteredCount}/{cards.length} mastered</span>
+                  <span>Keys 1–4 to rate</span>
                 </div>
+
+                <div
+                  aria-hidden="true"
+                  className="ll-index-lines pointer-events-none absolute inset-x-0 bottom-0 h-[3px]"
+                />
               </div>
             </motion.div>
           </div>
 
-          {/* Controls & 4-Button Confidence Rating */}
+          {/* Navigation + Delayed Post-Flip Rating Row */}
           <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
             <div className="flex items-center gap-2">
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="icon"
                 disabled={currentIdx === 0}
                 onClick={() => {
                   setFlipped(false);
                   setShowHint(false);
                   setCurrentIdx((i) => Math.max(0, i - 1));
                 }}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-[6px] border border-outline-variant bg-surface-container text-on-surface transition hover:bg-surface-container-high disabled:text-disabled disabled:opacity-45"
                 aria-label="Previous card"
+                className="h-9 w-9"
               >
                 <ChevronLeft className="h-4 w-4" strokeWidth={1.5} />
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="secondary"
+                size="icon"
                 disabled={currentIdx === cards.length - 1}
                 onClick={() => {
                   setFlipped(false);
                   setShowHint(false);
                   setCurrentIdx((i) => Math.min(cards.length - 1, i + 1));
                 }}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-[6px] border border-outline-variant bg-surface-container text-on-surface transition hover:bg-surface-container-high disabled:text-disabled disabled:opacity-45"
                 aria-label="Next card"
+                className="h-9 w-9"
               >
                 <ChevronRight className="h-4 w-4" strokeWidth={1.5} />
-              </button>
+              </Button>
             </div>
 
-            <div className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:grid-cols-4">
-              <button
-                type="button"
-                onClick={() => handleRate("again")}
-                className={cn(
-                  "min-h-10 rounded-[6px] border px-3 py-2 font-mono text-xs font-medium transition",
-                  confidenceMap[activeCard.id] === "again"
-                    ? "border-error bg-error-container text-error"
-                    : "border-outline-variant bg-surface-container text-on-surface hover:border-error/45 hover:bg-error-container hover:text-error"
-                )}
-              >
-                1 · Again
-              </button>
-              <button
-                type="button"
-                onClick={() => handleRate("hard")}
-                className={cn(
-                  "min-h-10 rounded-[6px] border px-3 py-2 font-mono text-xs font-medium transition",
-                  confidenceMap[activeCard.id] === "hard"
-                    ? "border-warning bg-warning-container text-warning"
-                    : "border-outline-variant bg-surface-container text-on-surface hover:border-warning/45 hover:bg-warning-container hover:text-warning"
-                )}
-              >
-                2 · Hard
-              </button>
-              <button
-                type="button"
-                onClick={() => handleRate("good")}
-                className={cn(
-                  "min-h-10 rounded-[6px] border px-3 py-2 font-mono text-xs font-medium transition",
-                  confidenceMap[activeCard.id] === "good"
-                    ? "border-secondary bg-secondary-container text-secondary"
-                    : "border-outline-variant bg-surface-container text-on-surface hover:border-secondary/45 hover:bg-secondary-container hover:text-secondary"
-                )}
-              >
-                3 · Good
-              </button>
-              <button
-                type="button"
-                onClick={() => handleRate("easy")}
-                className={cn(
-                  "inline-flex min-h-10 items-center justify-center gap-1 rounded-[6px] border px-3 py-2 font-mono text-xs font-medium transition",
-                  confidenceMap[activeCard.id] === "easy"
-                    ? "border-tertiary bg-tertiary-container text-tertiary"
-                    : "border-outline-variant bg-surface-container text-on-surface hover:border-tertiary/45 hover:bg-tertiary-container hover:text-tertiary"
-                )}
-              >
-                <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
-                <span>4 · Easy</span>
-              </button>
+            <div
+              className={cn(
+                "grid w-full grid-cols-4 gap-2 transition-[opacity,transform] duration-[180ms] ease-[var(--ease-out)] sm:w-auto",
+                ratingsVisible || !flipped
+                  ? "opacity-100 translate-y-0"
+                  : "pointer-events-none opacity-0 translate-y-1.5"
+              )}
+            >
+              {RATING_OPTIONS.map((opt) => (
+                <Button
+                  key={opt.id}
+                  type="button"
+                  variant="secondary"
+                  onClick={() => handleRate(opt.id)}
+                  className={cn(
+                    "h-auto flex-col gap-0.5 py-2 px-3",
+                    confidenceMap[activeCard.id] === opt.id && "border-line-strong bg-rail",
+                    opt.textClass
+                  )}
+                >
+                  <span className="text-[13px] font-medium leading-tight">
+                    {opt.keyLabel} · {opt.label}
+                  </span>
+                  <span className="font-mono text-[11px] font-normal tabular-nums text-ink-muted">
+                    {opt.interval}
+                  </span>
+                </Button>
+              ))}
             </div>
           </div>
         </div>

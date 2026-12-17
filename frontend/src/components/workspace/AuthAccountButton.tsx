@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { CheckCircle2, Cloud, Loader2, LogOut } from "lucide-react";
+import { Loader2, LogOut, User } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { claimGuestStudySets } from "@/lib/api";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -11,17 +12,15 @@ interface AuthAccountButtonProps {
   compact?: boolean;
   onSignInClick: () => void;
   onSignedOut?: () => Promise<void> | void;
+  onAuthUserChange?: (email: string | null) => void;
 }
 
-/**
- * Reactive Supabase auth control rendering either Guest/Sign-In trigger
- * or the signed-in user badge paired with an explicit Sign Out button.
- */
 export function AuthAccountButton({
-  guestLabel = "Sign In",
+  guestLabel = "Sign in",
   compact = false,
   onSignInClick,
   onSignedOut,
+  onAuthUserChange,
 }: AuthAccountButtonProps) {
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
@@ -34,7 +33,9 @@ export function AuthAccountButton({
     let active = true;
     supabase.auth.getUser().then(({ data }) => {
       if (active) {
-        setUserEmail(data.user?.email ?? null);
+        const email = data.user?.email ?? null;
+        setUserEmail(email);
+        onAuthUserChange?.(email);
       }
     });
 
@@ -42,8 +43,14 @@ export function AuthAccountButton({
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
-      setUserEmail(session?.user?.email ?? null);
-      if (event === "SIGNED_IN" && session?.user?.id && claimedUserIdRef.current !== session.user.id) {
+      const email = session?.user?.email ?? null;
+      setUserEmail(email);
+      onAuthUserChange?.(email);
+      if (
+        event === "SIGNED_IN" &&
+        session?.user?.id &&
+        claimedUserIdRef.current !== session.user.id
+      ) {
         claimedUserIdRef.current = session.user.id;
         claimGuestStudySets().catch(() => null);
       }
@@ -53,7 +60,7 @@ export function AuthAccountButton({
       active = false;
       subscription.unsubscribe();
     };
-  }, []);
+  }, [onAuthUserChange]);
 
   const handleSignOut = async () => {
     const supabase = getSupabaseBrowserClient();
@@ -67,6 +74,7 @@ export function AuthAccountButton({
       }
       claimedUserIdRef.current = null;
       setUserEmail(null);
+      onAuthUserChange?.(null);
       await onSignedOut?.();
     } finally {
       setSigningOut(false);
@@ -74,61 +82,53 @@ export function AuthAccountButton({
   };
 
   if (userEmail) {
-    const displayName = userEmail.split("@")[0];
+    const initial = userEmail.charAt(0).toUpperCase();
     return (
       <div className="flex items-center gap-1.5">
         <span
           title={userEmail}
-          className={cn(
-            "inline-flex items-center gap-1.5 rounded-[6px] border border-tertiary/35 bg-tertiary-container font-mono text-tertiary",
-            compact ? "hidden px-2.5 py-1 text-[11px] sm:inline-flex" : "hidden px-2.5 py-1.5 text-xs sm:inline-flex"
-          )}
+          aria-label={`Signed in as ${userEmail}`}
+          className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line-strong bg-rail font-mono text-[11px] font-medium text-ink"
         >
-          {compact ? (
-            <Cloud className="h-3.5 w-3.5" strokeWidth={1.5} />
-          ) : (
-            <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.5} />
-          )}
-          <span className="max-w-[120px] truncate">{displayName}</span>
+          {initial}
         </span>
-        <button
+        {!compact && (
+          <span className="hidden max-w-[110px] truncate text-xs text-ink-2 sm:inline">
+            {userEmail.split("@")[0]}
+          </span>
+        )}
+        <Button
           type="button"
+          variant={compact ? "ghost" : "secondary"}
+          size={compact ? "icon" : "sm"}
           onClick={handleSignOut}
           disabled={signingOut}
           aria-label="Sign out"
           title={`Sign out (${userEmail})`}
-          className={cn(
-            "inline-flex min-h-9 items-center gap-1.5 rounded-[6px] border border-outline-variant bg-surface-container font-medium text-on-surface transition hover:border-error/40 hover:bg-error-container hover:text-error disabled:cursor-not-allowed disabled:opacity-50",
-            compact ? "px-2.5 py-1 text-[11px]" : "px-3 py-1.5 text-xs"
-          )}
         >
           {signingOut ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.5} />
+            <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
           ) : (
-            <LogOut className="h-3.5 w-3.5" strokeWidth={1.5} />
+            <LogOut className="h-4 w-4" strokeWidth={1.5} />
           )}
-          <span className={compact ? "hidden sm:inline" : ""}>
-            {signingOut ? "Signing out…" : "Sign Out"}
-          </span>
-        </button>
+          {!compact && <span className="hidden sm:inline">Sign out</span>}
+        </Button>
       </div>
     );
   }
 
   return (
-    <button
+    <Button
       type="button"
+      variant={compact ? "ghost" : "secondary"}
+      size={compact ? "icon" : "sm"}
       onClick={onSignInClick}
       aria-label={guestLabel}
-      className={cn(
-        "inline-flex min-h-9 items-center gap-1.5 rounded-[6px] border border-outline-variant bg-surface-container transition hover:bg-surface-container-high",
-        compact
-          ? "px-2.5 py-1 font-mono text-[11px] text-on-surface-variant hover:text-on-surface"
-          : "px-3 py-1.5 text-xs font-medium text-on-surface"
-      )}
+      title={guestLabel}
+      className={cn(compact && "sm:w-auto sm:px-2.5")}
     >
-      {compact && <Cloud className="h-3.5 w-3.5 text-secondary" strokeWidth={1.5} />}
-      <span className={compact ? "hidden sm:inline" : ""}>{guestLabel}</span>
-    </button>
+      <User className="h-4 w-4" strokeWidth={1.5} />
+      <span className={compact ? "hidden sm:inline text-xs font-medium" : ""}>{guestLabel}</span>
+    </Button>
   );
 }

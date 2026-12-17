@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CheckCircle2, Eye, EyeOff, KeyRound, X } from "lucide-react";
+import { Eye, EyeOff, KeyRound, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useModalDialog } from "@/hooks/useDialogDismiss";
 import { getByokSettings, saveByokSettings } from "@/lib/api";
 
@@ -9,6 +11,18 @@ interface SettingsModalProps {
   open: boolean;
   onClose: () => void;
 }
+
+const PROVIDERS = [
+  { id: "gemini", label: "Gemini" },
+  { id: "groq", label: "Groq" },
+  { id: "openai", label: "OpenAI" },
+] as const;
+
+const PROVIDER_MODELS: Record<string, string> = {
+  gemini: "gemini-3.5-flash-lite",
+  groq: "llama-3.3-70b-versatile",
+  openai: "gpt-4o-mini",
+};
 
 export function SettingsModal({ open, onClose }: SettingsModalProps) {
   const [provider, setProvider] = useState("gemini");
@@ -33,7 +47,7 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
     e.preventDefault();
     saveByokSettings(apiKey, provider);
     setSavedNotice(true);
-    setTimeout(() => onClose(), 650);
+    setTimeout(() => onClose(), 450);
   };
 
   return (
@@ -42,54 +56,58 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
       onCancel={handleCancel}
       onClick={handleBackdropClick}
       aria-labelledby="byok-title"
-      className="m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-[8px] border border-outline-variant bg-surface-container p-0 text-on-surface"
+      className="m-0 mt-auto max-h-[90vh] w-full max-w-none overflow-y-auto rounded-t-[16px] border border-line bg-popover p-0 text-ink shadow-paper-3 sm:m-auto sm:w-[calc(100%-2rem)] sm:max-w-[520px] sm:rounded-[16px]"
     >
       <div className="p-6">
-        <div className="mb-4 flex items-center justify-between border-b border-outline-variant pb-3">
-          <div className="flex items-center gap-2">
-            <KeyRound className="h-4 w-4 text-primary" strokeWidth={1.5} />
-            <h2 id="byok-title" className="font-serif text-xl font-semibold text-on-surface">
-              AI Provider & BYOK Settings
-            </h2>
+        <div
+          aria-hidden="true"
+          className="mx-auto mb-3 h-1 w-9 rounded-full bg-line-strong sm:hidden"
+        />
+
+        <div className="mb-5 flex items-start justify-between gap-3 border-b border-line pb-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <KeyRound className="h-4 w-4 text-ink-2" strokeWidth={1.5} />
+              <h2 id="byok-title" className="font-display text-[22px] font-medium leading-tight text-ink">
+                Model & API Keys
+              </h2>
+            </div>
+            <p className="mt-1 text-sm text-ink-muted">
+              Learnloop routes across Gemini, Groq, and OpenAI automatically.
+            </p>
           </div>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon"
             onClick={onClose}
             aria-label="Close settings"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface"
           >
             <X className="h-4 w-4" strokeWidth={1.5} />
-          </button>
+          </Button>
         </div>
 
-        <p className="mb-4 text-sm leading-relaxed text-on-surface-variant">
-          Learnloop automatically routes across Gemini, Groq, and OpenAI on the backend. Optionally enter your own API key below for instant fallback.
-        </p>
-
-        <form onSubmit={handleSave} className="space-y-4">
+        <form onSubmit={handleSave} className="space-y-5">
           <div>
-            <label
-              htmlFor="byok-provider"
-              className="mb-1.5 block text-xs font-medium text-on-surface-variant"
-            >
+            <span className="mb-2 block text-[13px] font-medium text-ink-2">
               Preferred provider
-            </label>
-            <select
-              id="byok-provider"
+            </span>
+            <SegmentedControl
+              items={PROVIDERS}
               value={provider}
-              onChange={(e) => setProvider(e.target.value)}
-              className="w-full rounded-[6px] border border-outline-variant bg-surface-container-lowest px-3 py-2.5 text-sm text-on-surface"
-            >
-              <option value="gemini">Google Gemini (gemini-3.5-flash-lite)</option>
-              <option value="groq">Groq (llama-3.3-70b-versatile)</option>
-              <option value="openai">OpenAI (gpt-4o-mini)</option>
-            </select>
+              onChange={setProvider}
+              layoutId="byok-provider-segment"
+              ariaLabel="Preferred model provider"
+            />
+            <p className="mt-1.5 font-mono text-xs text-ink-muted">
+              Default: {PROVIDER_MODELS[provider] || provider}
+            </p>
           </div>
 
           <div>
             <label
               htmlFor="byok-key"
-              className="mb-1.5 block text-xs font-medium text-on-surface-variant"
+              className="mb-2 block text-[13px] font-medium text-ink-2"
             >
               Optional custom API key
             </label>
@@ -99,47 +117,45 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
                 type={showKey ? "text" : "password"}
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
-                placeholder="Leave blank to use server key..."
-                className="min-h-11 w-full rounded-[6px] border border-outline-variant bg-surface-container-lowest py-2.5 pl-3 pr-11 font-mono text-sm text-on-surface placeholder:text-on-surface-variant"
+                placeholder="Leave blank to use server key"
+                className="h-10 w-full rounded-[8px] border border-line bg-card py-2 pl-3 pr-10 font-mono text-sm text-ink placeholder:text-ink-muted transition-colors hover:border-line-hover focus:border-[var(--ll-focus)] focus:outline-none focus-visible:outline-none focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--ll-focus)_18%,transparent)]"
               />
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon"
                 onClick={() => setShowKey((prev) => !prev)}
                 aria-label={showKey ? "Hide API key" : "Show API key"}
-                className="absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-[6px] text-on-surface-variant transition hover:bg-surface-container-high hover:text-on-surface"
+                className="absolute right-1 top-1/2 -translate-y-1/2"
               >
                 {showKey ? (
                   <EyeOff className="h-4 w-4" strokeWidth={1.5} />
                 ) : (
                   <Eye className="h-4 w-4" strokeWidth={1.5} />
                 )}
-              </button>
+              </Button>
             </div>
+            <p className="mt-1.5 font-mono text-xs text-ink-muted">
+              Stored on this device only.
+            </p>
           </div>
 
-          <div className="flex items-start gap-2 rounded-[6px] border border-tertiary/35 bg-tertiary-container p-3 text-xs text-tertiary">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
-            <span>Your key stays strictly in browser localStorage and is never stored in our database.</span>
-          </div>
-
-          <div className="flex items-center justify-end gap-2 pt-2">
-            <button
+          <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
+            <Button
               type="button"
+              variant="secondary"
+              size="md"
               onClick={() => {
                 setApiKey("");
                 saveByokSettings("", provider);
                 onClose();
               }}
-              className="rounded-[6px] border border-outline-variant bg-surface-container-low px-3.5 py-2 text-xs font-medium text-on-surface transition hover:bg-surface-container-high"
             >
-              Clear Key
-            </button>
-            <button
-              type="submit"
-              className="rounded-[6px] border border-primary bg-primary-container px-4 py-2 text-xs font-medium text-on-primary transition hover:opacity-90"
-            >
-              {savedNotice ? "Saved!" : "Save Settings"}
-            </button>
+              Clear key
+            </Button>
+            <Button type="submit" variant="primary" size="md">
+              {savedNotice ? "Saved" : "Save settings"}
+            </Button>
           </div>
         </form>
       </div>

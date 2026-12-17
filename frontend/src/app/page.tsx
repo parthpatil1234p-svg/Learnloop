@@ -1,37 +1,34 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
   BookOpen,
-  CheckCircle2,
-  FilePlus2,
   FileText,
-  FolderOpen,
-  Layers,
-  Link2,
-  Loader2,
+  MoreHorizontal,
   Moon,
-  PlayCircle,
+  Search,
   Settings,
   Sun,
   Trash2,
   Upload,
+  X,
   XCircle,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { useTheme } from "@/components/ThemeProvider";
-import { AnimatedRays } from "@/components/ui/animated-rays";
-import { GlowBorderCard } from "@/components/ui/glow-border-card";
-import { RadialGlowButton } from "@/components/ui/radial-glow-button";
-import { SpotlightNavbar } from "@/components/ui/spotlight-navbar";
+import { Button } from "@/components/ui/button";
+import { CitationChip } from "@/components/ui/citation-chip";
+import { PaperCard } from "@/components/ui/paper-card";
+import { UnderlineTabs } from "@/components/ui/underline-tabs";
 import { AuthAccountButton } from "@/components/workspace/AuthAccountButton";
 import { AuthModal } from "@/components/workspace/AuthModal";
 import { BackendStatusPill } from "@/components/workspace/BackendStatusPill";
 import { SettingsModal } from "@/components/workspace/SettingsModal";
+import { useModalDialog } from "@/hooks/useDialogDismiss";
 import {
   createStudySet,
   deleteStudySet,
@@ -41,32 +38,94 @@ import {
   listStudySets,
 } from "@/lib/api";
 import { DEMO_STUDY_SET_ID } from "@/lib/demoFallback";
-import type { StudySetSummary } from "@/lib/types";
+import type { CitationRef, StudySetSummary } from "@/lib/types";
 import { cn } from "@/lib/utils";
+
+type IntakeMode = "youtube" | "upload" | "paste";
+type LibrarySort = "recent" | "title" | "sources";
+
+const INTAKE_TABS: readonly { id: IntakeMode; label: string }[] = [
+  { id: "youtube", label: "Paste Link" },
+  { id: "upload", label: "Upload File" },
+  { id: "paste", label: "Paste Notes" },
+];
+
+const SPECIMEN_CITATIONS: Record<number, { ref: CitationRef; excerpt: string }> = {
+  1: {
+    ref: {
+      ref: 1,
+      source_title: "CS224N: Attention & Transformers",
+      locator: "12:41",
+      source_type: "youtube",
+    },
+    excerpt:
+      "As key dimension d_k grows, raw dot products grow large in variance, pushing softmax into regions with tiny gradients.",
+  },
+  2: {
+    ref: {
+      ref: 2,
+      source_title: "Lecture_08_Transformer_Slides.pptx",
+      locator: "Slide 4",
+      source_type: "pptx",
+    },
+    excerpt:
+      "Scaling by 1 / sqrt(d_k) restores unit variance prior to softmax so backpropagation remains well-conditioned.",
+  },
+};
+
+const ACCEPTED_TYPES_CAPTION = "PDF · PPTX · DOCX · TXT · MD · SRT · VTT";
+
+function formatRelativeDate(iso?: string | null): string {
+  if (!iso) return "Sample";
+  const ts = Date.parse(iso);
+  if (Number.isNaN(ts)) return "Saved";
+  const diffMin = Math.max(0, Math.floor((Date.now() - ts) / 60000));
+  if (diffMin < 1) return "Just now";
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHrs = Math.floor(diffMin / 60);
+  if (diffHrs < 24) return `${diffHrs}h ago`;
+  const diffDays = Math.floor(diffHrs / 24);
+  if (diffDays < 30) return `${diffDays}d ago`;
+  return new Date(ts).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
 
 export default function HomePage() {
   const router = useRouter();
   const { theme, toggleTheme } = useTheme();
   const prefersReducedMotion = useReducedMotion();
-  const [inputMode, setInputMode] = useState<"youtube" | "upload" | "paste">("youtube");
+
+  const [inputMode, setInputMode] = useState<IntakeMode>("youtube");
   const [youtubeUrl, setYoutubeUrl] = useState("");
   const [pasteTitle, setPasteTitle] = useState("");
   const [pasteText, setPasteText] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   const [studySets, setStudySets] = useState<StudySetSummary[]>([]);
   const [libraryLoading, setLibraryLoading] = useState(true);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [deletingSetId, setDeletingSetId] = useState<string | null>(null);
   const [libraryError, setLibraryError] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sortBy, setSortBy] = useState<LibrarySort>("recent");
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [pendingDeleteSet, setPendingDeleteSet] = useState<StudySetSummary | null>(null);
+  const [deletingSetId, setDeletingSetId] = useState<string | null>(null);
+
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
-  const [demoFlipped, setDemoFlipped] = useState(false);
+  const [userEmail, setUserEmail] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const loadWorkspaceData = async () => {
+  const {
+    dialogRef: deleteDialogRef,
+    handleCancel: handleDeleteCancel,
+    handleBackdropClick: handleDeleteBackdrop,
+  } = useModalDialog(Boolean(pendingDeleteSet), () => {
+    if (!deletingSetId) setPendingDeleteSet(null);
+  });
+
+  const loadWorkspaceData = useCallback(async () => {
     setLibraryLoading(true);
     setLibraryError("");
     try {
@@ -77,25 +136,34 @@ export default function HomePage() {
     } finally {
       setLibraryLoading(false);
     }
-  };
+  }, []);
 
-  const handleDeleteNotebook = async (studySetId: string) => {
+  useEffect(() => {
+    loadWorkspaceData();
+  }, [loadWorkspaceData]);
+
+  useEffect(() => {
+    if (!openMenuId) return;
+    const closeMenu = () => setOpenMenuId(null);
+    window.addEventListener("click", closeMenu);
+    return () => window.removeEventListener("click", closeMenu);
+  }, [openMenuId]);
+
+  const handleConfirmDeleteNotebook = async () => {
+    if (!pendingDeleteSet) return;
+    const targetId = pendingDeleteSet.id;
     setLibraryError("");
-    setDeletingSetId(studySetId);
+    setDeletingSetId(targetId);
     try {
-      await deleteStudySet(studySetId);
-      setStudySets((prev) => prev.filter((item) => item.id !== studySetId));
-      setConfirmDeleteId(null);
+      await deleteStudySet(targetId);
+      setStudySets((prev) => prev.filter((item) => item.id !== targetId));
+      setPendingDeleteSet(null);
     } catch (err) {
-      setLibraryError(err instanceof Error ? err.message : "Could not delete Study Notebook");
+      setLibraryError(err instanceof Error ? err.message : "Could not delete study notebook");
     } finally {
       setDeletingSetId(null);
     }
   };
-
-  useEffect(() => {
-    loadWorkspaceData();
-  }, []);
 
   const handleLaunchStudySet = async () => {
     setError("");
@@ -109,7 +177,9 @@ export default function HomePage() {
         if (!selectedFile) throw new Error("Select a PDF, PPTX, DOCX, or TXT file first.");
         title = selectedFile.name.replace(/\.[^.]+$/, "");
       } else {
-        if (pasteText.trim().length < 30) throw new Error("Paste at least 30 characters of study content.");
+        if (pasteText.trim().length < 30) {
+          throw new Error("Paste at least 30 characters of study content.");
+        }
         title = pasteTitle.trim() || "Pasted Study Notes";
       }
 
@@ -124,568 +194,607 @@ export default function HomePage() {
 
       router.push(`/study/${createdSet.id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not create Study Set");
+      setError(err instanceof Error ? err.message : "Could not create study notebook");
       setBusy(false);
     }
   };
 
+  const handleIntakeKeyDown = (e: React.KeyboardEvent) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && !busy) {
+      e.preventDefault();
+      handleLaunchStudySet();
+    }
+  };
+
+  const handleDropFile = (e: React.DragEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const dropped = e.dataTransfer.files?.[0];
+    if (dropped) {
+      setSelectedFile(dropped);
+      setError("");
+    }
+  };
+
+  const guestNotebookCount = useMemo(
+    () => studySets.filter((s) => !s.is_demo).length,
+    [studySets]
+  );
+
+  const filteredSets = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const matched = q
+      ? studySets.filter(
+          (s) =>
+            s.title.toLowerCase().includes(q) ||
+            (s.description && s.description.toLowerCase().includes(q))
+        )
+      : studySets;
+
+    return [...matched].sort((a, b) => {
+      if (sortBy === "title") return a.title.localeCompare(b.title);
+      if (sortBy === "sources") return b.source_count - a.source_count;
+      const tA = a.updated_at ? Date.parse(a.updated_at) : 0;
+      const tB = b.updated_at ? Date.parse(b.updated_at) : 0;
+      return tB - tA;
+    });
+  }, [studySets, searchQuery, sortBy]);
+
+  const enterProps = (delayIndex: number) =>
+    prefersReducedMotion
+      ? {}
+      : {
+          initial: { opacity: 0, y: 8 },
+          animate: { opacity: 1, y: 0 },
+          transition: {
+            duration: 0.24,
+            delay: delayIndex * 0.06,
+            ease: [0.16, 1, 0.3, 1] as const,
+          },
+        };
+
+  const inputBase =
+    "h-10 w-full rounded-[8px] border border-line bg-card px-3 text-[15px] text-ink placeholder:text-ink-muted transition-colors hover:border-line-hover focus:border-[var(--ll-focus)] focus:outline-none focus-visible:outline-none focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--ll-focus)_18%,transparent)]";
+
   return (
-    <div className="flex min-h-screen flex-col bg-surface-container-lowest text-on-surface">
-      {/* Header */}
-      <header className="sticky top-0 z-40 border-b border-outline-variant bg-surface-container-lowest">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-6">
-            <Link href="/" aria-label="Learnloop Home" className="inline-flex items-center">
-              <BrandLogo size="md" />
-            </Link>
-            <SpotlightNavbar
-              items={[
-                { label: "Workbench", href: "#workbench" },
-                { label: "Inside a Notebook", href: "#inside-notebook" },
-                { label: "Study Library", href: "#study-library" },
-              ]}
-            />
-          </div>
+    <div className="flex min-h-screen flex-col bg-canvas text-ink">
+      {/* Static Home Top Bar (56px) */}
+      <header className="h-14 border-b border-line bg-canvas">
+        <div className="mx-auto flex h-full max-w-[1200px] items-center justify-between gap-4 px-4 sm:px-6 2xl:px-8">
+          <Link href="/" aria-label="Learnloop Home" className="inline-flex items-center">
+            <BrandLogo size="md" />
+          </Link>
 
           <div className="flex items-center gap-1.5 sm:gap-2">
             <BackendStatusPill />
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => setSettingsOpen(true)}
+              aria-label="Model & API Key Settings"
+              title="Model & API Keys"
+            >
+              <Settings className="h-4 w-4" strokeWidth={1.5} />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
               onClick={toggleTheme}
               aria-label="Toggle color theme"
-              title={theme === "dark" ? "Switch to light notebook mode" : "Switch to warm charcoal mode"}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] border border-transparent text-on-surface-variant transition hover:border-outline-variant hover:bg-surface-container-high hover:text-on-surface"
+              title={
+                theme === "dark" ? "Switch to light notebook mode" : "Switch to warm charcoal mode"
+              }
             >
               {theme === "dark" ? (
                 <Sun className="h-4 w-4" strokeWidth={1.5} />
               ) : (
                 <Moon className="h-4 w-4" strokeWidth={1.5} />
               )}
-            </button>
-            <button
-              type="button"
-              onClick={() => setSettingsOpen(true)}
-              aria-label="AI Provider Settings"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-[6px] border border-transparent text-on-surface-variant transition hover:border-outline-variant hover:bg-surface-container-high hover:text-on-surface"
-            >
-              <Settings className="h-4 w-4" strokeWidth={1.5} />
-            </button>
+            </Button>
             <AuthAccountButton
-              guestLabel="Sign In"
+              guestLabel="Sign in"
               onSignInClick={() => setAuthOpen(true)}
               onSignedOut={loadWorkspaceData}
+              onAuthUserChange={setUserEmail}
             />
           </div>
         </div>
       </header>
 
-      <main className="studio-grid-bg flex-1">
-        {/* Left-Aligned Dense Study Workbench with Vengeance UI AnimatedRays */}
+      <main className="flex-1">
+        {/* EditorialHero (12-col grid: 7 intake / 5 specimen) */}
         <section
           id="workbench"
-          className="border-b border-outline-variant"
+          className="mx-auto max-w-[1200px] px-4 pb-12 pt-10 sm:px-6 lg:pt-16 2xl:px-8"
         >
-          <AnimatedRays>
-            <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 py-8 sm:px-6 lg:grid-cols-12 lg:items-start lg:gap-10 lg:px-8 lg:py-10">
-              <div className="text-left lg:col-span-5">
-                <p className="font-mono text-xs uppercase tracking-[0.08em] text-on-surface-variant">
-                  Study Platform · Source-Grounded Notebook
-                </p>
-                <h1 className="mt-2.5 font-serif text-[2rem] font-semibold leading-[1.14] tracking-[-0.02em] text-on-surface sm:text-[2.5rem]">
-                  Structured notes, index cards, and quizzes from your own readings.
-                </h1>
-                <p className="mt-3 text-base leading-[1.65] text-on-surface-variant">
-                  Paste a YouTube lecture or upload a PDF, PowerPoint deck, or DOCX. Learnloop builds
-                  citation-linked outline notes, active recall index cards, MCQ diagnostics, and a tutor
-                  strictly grounded in your material.
-                </p>
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
+            {/* Left Column: Headline + Subhead + Intake Blotter */}
+            <div className="lg:col-span-7">
+              <motion.h1
+                {...enterProps(0)}
+                className="font-display text-[clamp(2.5rem,5.2vw,4rem)] font-normal leading-[1.04] tracking-[-0.025em] text-ink [text-wrap:balance]"
+              >
+                Turn any lecture into a{" "}
+                <mark className="ll-mark italic">study notebook</mark>.
+              </motion.h1>
 
-                <div className="mt-5 flex flex-wrap items-center gap-3">
-                  <RadialGlowButton onClick={() => router.push(`/study/${DEMO_STUDY_SET_ID}`)}>
-                    <BookOpen className="h-4 w-4 text-highlight" strokeWidth={1.5} />
-                    <span>Open Sample Notebook</span>
-                    <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
-                  </RadialGlowButton>
-                  <span className="font-mono text-xs text-on-surface-variant">
-                    YouTube · PDF · PPTX · DOCX ·{" "}
-                    <span className="whitespace-nowrap">No login required</span>
-                  </span>
-                </div>
-              </div>
+              <motion.p
+                {...enterProps(1)}
+                className="mt-4 max-w-[52ch] text-[18px] leading-[1.6] text-ink-2 [text-wrap:pretty]"
+              >
+                Paste a link, drop a file, or add your notes. Every answer cites its source.
+              </motion.p>
 
-              {/* Study Source Intake Box inside GlowBorderCard */}
-              <div className="lg:col-span-7">
-                <GlowBorderCard className="p-4 sm:p-5">
-                <div className="mb-3 grid grid-cols-3 gap-1.5 border-b border-outline-variant pb-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setInputMode("youtube");
+              <motion.div {...enterProps(2)} className="mt-6">
+                <PaperCard
+                  padding="blotter"
+                  shadow={2}
+                  className="rounded-[16px]"
+                  onKeyDown={handleIntakeKeyDown}
+                >
+                  <UnderlineTabs
+                    items={INTAKE_TABS}
+                    value={inputMode}
+                    onChange={(mode) => {
+                      setInputMode(mode);
                       setError("");
                     }}
-                    className={cn(
-                      "flex min-h-10 items-center justify-center gap-2 rounded-[6px] border px-2 py-2 text-xs font-medium transition sm:text-sm",
-                      inputMode === "youtube"
-                        ? "border-primary bg-primary-container text-on-primary"
-                        : "border-outline-variant bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
-                    )}
-                  >
-                    <PlayCircle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
-                    <span className="sm:hidden">YouTube</span>
-                    <span className="hidden sm:inline">YouTube URL</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setInputMode("upload");
-                      setError("");
-                    }}
-                    className={cn(
-                      "flex min-h-10 items-center justify-center gap-2 rounded-[6px] border px-2 py-2 text-xs font-medium transition sm:text-sm",
-                      inputMode === "upload"
-                        ? "border-primary bg-primary-container text-on-primary"
-                        : "border-outline-variant bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
-                    )}
-                  >
-                    <Upload className="h-4 w-4 shrink-0" strokeWidth={1.5} />
-                    <span className="sm:hidden">Upload</span>
-                    <span className="hidden sm:inline">Upload File</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setInputMode("paste");
-                      setError("");
-                    }}
-                    className={cn(
-                      "flex min-h-10 items-center justify-center gap-2 rounded-[6px] border px-2 py-2 text-xs font-medium transition sm:text-sm",
-                      inputMode === "paste"
-                        ? "border-primary bg-primary-container text-on-primary"
-                        : "border-outline-variant bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
-                    )}
-                  >
-                    <FileText className="h-4 w-4 shrink-0" strokeWidth={1.5} />
-                    <span className="sm:hidden">Paste</span>
-                    <span className="hidden sm:inline">Paste Notes</span>
-                  </button>
-                </div>
+                    layoutId="home-intake-tab"
+                    ariaLabel="Study source type"
+                  />
 
-                <div className="rounded-[6px] border border-outline-variant bg-surface-container-lowest p-4">
-                  {inputMode === "youtube" && (
-                    <div className="flex flex-col gap-3 sm:flex-row">
-                      <div className="relative flex-1">
-                        <Link2
-                          className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-on-surface-variant"
-                          strokeWidth={1.5}
-                        />
+                  <div className="mt-5">
+                    {inputMode === "youtube" && (
+                      <div>
+                        <label
+                          htmlFor="home-youtube-url"
+                          className="mb-2 block text-[13px] font-medium text-ink-2"
+                        >
+                          YouTube lecture URL
+                        </label>
                         <input
+                          id="home-youtube-url"
                           type="url"
-                          aria-label="YouTube lecture URL"
                           value={youtubeUrl}
                           onChange={(e) => setYoutubeUrl(e.target.value)}
                           placeholder="https://youtube.com/watch?v=..."
-                          className="min-h-11 w-full rounded-[6px] border border-outline-variant bg-surface-container py-2.5 pl-9 pr-3 font-mono text-xs text-on-surface placeholder:text-on-surface-variant"
+                          className={cn(inputBase, "font-mono text-sm")}
                         />
                       </div>
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={handleLaunchStudySet}
-                        className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[6px] border border-primary bg-primary-container px-4 py-2.5 text-sm font-medium text-on-primary transition hover:opacity-90 disabled:cursor-not-allowed disabled:border-outline-variant disabled:bg-surface-container-highest disabled:text-on-surface-variant"
-                      >
-                        {busy ? (
-                          <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />
-                        ) : (
-                          <FilePlus2 className="h-4 w-4" strokeWidth={1.5} />
-                        )}
-                        <span>{busy ? "Creating Notebook…" : "Build Study Set"}</span>
-                      </button>
-                    </div>
-                  )}
+                    )}
 
-                  {inputMode === "upload" && (
-                    <div className="space-y-3">
-                      <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept=".pdf,.pptx,.docx,.txt,.md,.srt,.vtt"
-                        className="hidden"
-                        onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => fileInputRef.current?.click()}
-                        className="flex w-full items-center justify-between gap-3 rounded-[6px] border border-dashed border-outline-variant bg-surface-container px-4 py-4 text-left transition hover:bg-surface-container-high"
-                      >
-                        <div className="flex items-center gap-3">
-                          <Upload className="h-5 w-5 shrink-0 text-secondary" strokeWidth={1.5} />
-                          <div>
-                            <p className="text-sm font-medium text-on-surface">
-                              {selectedFile
-                                ? `Selected: ${selectedFile.name}`
-                                : "Choose PDF, PPTX, DOCX, TXT, or SRT/VTT"}
-                            </p>
-                            <p className="mt-0.5 font-mono text-xs text-on-surface-variant">
-                              Max 15 MB · Page-by-page OCR enabled for scanned PDFs
-                            </p>
-                          </div>
-                        </div>
-                        <span className="shrink-0 rounded-[6px] border border-outline-variant bg-surface-container-low px-2.5 py-1 font-mono text-xs text-on-surface-variant">
-                          Browse
+                    {inputMode === "upload" && (
+                      <div>
+                        <span className="mb-2 block text-[13px] font-medium text-ink-2">
+                          Study document
                         </span>
-                      </button>
-                      {selectedFile && (
-                        <div className="flex justify-end">
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={handleLaunchStudySet}
-                            className="inline-flex min-h-10 items-center gap-2 rounded-[6px] border border-primary bg-primary-container px-4 py-2 text-sm font-medium text-on-primary transition hover:opacity-90 disabled:cursor-not-allowed disabled:border-outline-variant disabled:bg-surface-container-highest disabled:text-on-surface-variant"
-                          >
-                            {busy && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />}
-                            <span>{busy ? "Parsing & Indexing…" : "Build Study Set"}</span>
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {inputMode === "paste" && (
-                    <div className="space-y-3 text-left">
-                      <input
-                        type="text"
-                        aria-label="Study set topic title"
-                        value={pasteTitle}
-                        onChange={(e) => setPasteTitle(e.target.value)}
-                        placeholder="Topic title (optional)..."
-                        className="min-h-10 w-full rounded-[6px] border border-outline-variant bg-surface-container px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant"
-                      />
-                      <textarea
-                        rows={4}
-                        aria-label="Study material text"
-                        value={pasteText}
-                        onChange={(e) => setPasteText(e.target.value)}
-                        placeholder="Paste lecture transcripts, chapter excerpts, or raw class notes..."
-                        className="w-full rounded-[6px] border border-outline-variant bg-surface-container p-3 text-sm leading-relaxed text-on-surface placeholder:text-on-surface-variant"
-                      />
-                      <div className="flex justify-end">
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          accept=".pdf,.pptx,.docx,.txt,.md,.srt,.vtt"
+                          className="hidden"
+                          onChange={(e) => {
+                            setSelectedFile(e.target.files?.[0] || null);
+                            setError("");
+                          }}
+                        />
                         <button
                           type="button"
-                          disabled={busy}
-                          onClick={handleLaunchStudySet}
-                          className="inline-flex min-h-10 items-center gap-2 rounded-[6px] border border-primary bg-primary-container px-4 py-2 text-sm font-medium text-on-primary transition hover:opacity-90 disabled:cursor-not-allowed disabled:border-outline-variant disabled:bg-surface-container-highest disabled:text-on-surface-variant"
+                          onClick={() => fileInputRef.current?.click()}
+                          onDragOver={(e) => {
+                            e.preventDefault();
+                            setIsDragging(true);
+                          }}
+                          onDragLeave={() => setIsDragging(false)}
+                          onDrop={handleDropFile}
+                          className={cn(
+                            "flex min-h-[112px] w-full flex-col items-center justify-center rounded-[12px] border px-4 py-5 text-center transition-colors duration-150",
+                            isDragging
+                              ? "border-solid border-[var(--ll-focus)] bg-card"
+                              : "border-dashed border-line-strong bg-sunken hover:border-line-hover"
+                          )}
                         >
-                          {busy && <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.5} />}
-                          <span>{busy ? "Indexing Notes…" : "Build Study Set"}</span>
+                          <Upload className="mb-2 h-5 w-5 text-ink-2" strokeWidth={1.5} />
+                          <span className="text-sm font-medium text-ink">
+                            {isDragging
+                              ? "Release to add"
+                              : selectedFile
+                                ? selectedFile.name
+                                : "Drop a file or choose from device"}
+                          </span>
+                          <span className="mt-1 font-mono text-[11px] text-ink-muted">
+                            {selectedFile
+                              ? `${Math.max(1, Math.round(selectedFile.size / 1024)).toLocaleString()} KB · Ready to index`
+                              : ACCEPTED_TYPES_CAPTION}
+                          </span>
                         </button>
                       </div>
-                    </div>
-                  )}
+                    )}
 
-                  {error && (
-                    <p className="mt-3 flex items-center gap-2 rounded-[6px] border border-error/40 bg-error-container p-2.5 text-xs text-error">
-                      <XCircle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
-                      <span>{error}</span>
-                    </p>
-                  )}
-                </div>
-                </GlowBorderCard>
-              </div>
-            </div>
-          </AnimatedRays>
-        </section>
-
-        {/* Inside a Study Notebook — 3 Vengeance UI GlowBorderCard Specimens */}
-        <section
-          id="inside-notebook"
-          className="border-b border-outline-variant bg-surface-container-low/65 py-8"
-        >
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
-              <h2 className="font-serif text-2xl font-semibold tracking-[-0.015em] text-on-surface">
-                Inside a Study Notebook
-              </h2>
-              <span className="font-mono text-xs text-on-surface-variant">
-                Left Sources · Center Notes / 3D Flashcards / Quiz · Right Grounded Tutor
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-              {/* Specimen 1: Notes */}
-              <GlowBorderCard className="p-5">
-                <div className="flex h-full flex-col justify-between">
-                  <div>
-                    <div className="mb-3 flex items-center justify-between border-b border-outline-variant pb-2.5">
-                      <h3 className="flex items-center gap-2 font-serif text-lg font-semibold text-on-surface">
-                        <BookOpen className="h-4 w-4 text-secondary" strokeWidth={1.5} />
-                        <span>Highlighted Notes</span>
-                      </h3>
-                      <span className="rounded-[4px] border border-tertiary/35 bg-tertiary-container px-2 py-0.5 font-mono text-[11px] font-medium text-tertiary">
-                        Citation Linked
-                      </span>
-                    </div>
-                    <div className="rounded-[6px] border border-outline-variant bg-surface-container-lowest p-4">
-                      <p className="font-serif text-base font-semibold text-on-surface">
-                        01 · Scaled Dot-Product Attention
-                      </p>
-                      <p className="mt-2 text-sm leading-[1.65] text-on-surface">
-                        Dividing{" "}
-                        <code className="rounded-[4px] border border-outline-variant bg-surface-container-low px-1 py-0.5 font-mono text-xs">
-                          QK^T
-                        </code>{" "}
-                        by{" "}
-                        <code className="rounded-[4px] border border-outline-variant bg-surface-container-low px-1 py-0.5 font-mono text-xs">
-                          sqrt(d_k)
-                        </code>{" "}
-                        prevents <mark className="marker-highlight">softmax saturation</mark> during training{" "}
-                        <span className="citation-chip inline-flex items-center px-1.5 py-0.5">
-                          [1]
-                        </span>
-                        .
-                      </p>
-                    </div>
-                  </div>
-                  <p className="mt-4 font-mono text-xs text-on-surface-variant">
-                    4 Study Formats · Print-ready editorial outlines
-                  </p>
-                </div>
-              </GlowBorderCard>
-
-              {/* Specimen 2: 3D Index Card Flashcards */}
-              <GlowBorderCard className="p-5">
-                <div className="flex h-full flex-col justify-between">
-                  <div>
-                    <div className="mb-3 flex items-center justify-between border-b border-outline-variant pb-2.5">
-                      <h3 className="flex items-center gap-2 font-serif text-lg font-semibold text-on-surface">
-                        <Layers className="h-4 w-4 text-primary" strokeWidth={1.5} />
-                        <span>3D Index Flashcards</span>
-                      </h3>
-                      <span className="inline-flex items-center gap-1 font-mono text-xs text-tertiary">
-                        <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.5} />
-                        78% Mastered
-                      </span>
-                    </div>
-                    <div className="perspective-[1000px]">
-                      <motion.div
-                        role="button"
-                        tabIndex={0}
-                        aria-label="Flip sample index flashcard"
-                        onClick={() => setDemoFlipped((f) => !f)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault();
-                            setDemoFlipped((f) => !f);
-                          }
-                        }}
-                        animate={{ rotateY: demoFlipped ? 180 : 0 }}
-                        transition={
-                          prefersReducedMotion
-                            ? { duration: 0 }
-                            : { type: "spring", stiffness: 240, damping: 24 }
-                        }
-                        style={{ transformStyle: "preserve-3d" }}
-                        className="relative min-h-[132px] w-full cursor-pointer select-none"
-                      >
-                        <div
-                          style={{ backfaceVisibility: "hidden" }}
-                          className="absolute inset-0 flex flex-col justify-between rounded-[6px] border border-outline-variant border-t-[3px] border-t-highlight bg-surface-container-lowest p-3.5 text-left"
-                        >
-                          <div className="flex items-center justify-between border-b border-outline-variant pb-1.5 font-mono text-[11px] text-on-surface-variant">
-                            <span>CARD 02 / 08 · SIDE A</span>
-                            <span className="text-secondary">Click to flip</span>
-                          </div>
-                          <p className="my-auto font-serif text-sm leading-[1.45] text-on-surface">
-                            Why do Transformers divide QKᵀ by sqrt(d_k) before Softmax?
-                          </p>
+                    {inputMode === "paste" && (
+                      <div className="space-y-3">
+                        <div>
+                          <label
+                            htmlFor="home-paste-title"
+                            className="mb-2 block text-[13px] font-medium text-ink-2"
+                          >
+                            Topic title (optional)
+                          </label>
+                          <input
+                            id="home-paste-title"
+                            type="text"
+                            value={pasteTitle}
+                            onChange={(e) => setPasteTitle(e.target.value)}
+                            placeholder="Week 04 — Attention Mechanisms"
+                            className={inputBase}
+                          />
                         </div>
-
-                        <div
-                          style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)" }}
-                          className="absolute inset-0 flex flex-col justify-between rounded-[6px] border border-outline-variant border-t-[3px] border-t-tertiary bg-surface-container-lowest p-3.5 text-left"
-                        >
-                          <div className="flex items-center justify-between border-b border-outline-variant pb-1.5 font-mono text-[11px] text-tertiary">
-                            <span>ANSWER · SIDE B</span>
-                            <span className="text-on-surface-variant">Click to flip</span>
-                          </div>
-                          <p className="my-auto text-xs leading-[1.55] text-on-surface">
-                            To keep dot-product variance near 1 so softmax gradients stay healthy during backpropagation.
-                          </p>
+                        <div>
+                          <label
+                            htmlFor="home-paste-body"
+                            className="mb-2 block text-[13px] font-medium text-ink-2"
+                          >
+                            Lecture transcript or notes
+                          </label>
+                          <textarea
+                            id="home-paste-body"
+                            rows={4}
+                            value={pasteText}
+                            onChange={(e) => setPasteText(e.target.value)}
+                            placeholder="Paste transcripts, excerpts, or raw class notes..."
+                            className="min-h-[96px] w-full rounded-[8px] border border-line bg-card p-3 text-[15px] leading-relaxed text-ink placeholder:text-ink-muted transition-colors hover:border-line-hover focus:border-[var(--ll-focus)] focus:outline-none focus-visible:outline-none focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--ll-focus)_18%,transparent)]"
+                          />
                         </div>
-                      </motion.div>
-                    </div>
-                  </div>
-                  <div className="mt-4 grid grid-cols-4 gap-1.5 font-mono text-[11px]">
-                    <span className="rounded-[6px] border border-error/35 bg-error-container py-1 text-center text-error">
-                      Again
-                    </span>
-                    <span className="rounded-[6px] border border-warning/35 bg-warning-container py-1 text-center text-warning">
-                      Hard
-                    </span>
-                    <span className="rounded-[6px] border border-secondary/35 bg-secondary-container py-1 text-center text-secondary">
-                      Good
-                    </span>
-                    <span className="rounded-[6px] border border-tertiary/35 bg-tertiary-container py-1 text-center text-tertiary">
-                      Easy
-                    </span>
-                  </div>
-                </div>
-              </GlowBorderCard>
-
-              {/* Specimen 3: Plain MCQ Rows & Grounded Tutor */}
-              <GlowBorderCard className="p-5">
-                <div className="flex h-full flex-col justify-between">
-                  <div>
-                    <div className="mb-3 flex items-center justify-between border-b border-outline-variant pb-2.5">
-                      <h3 className="font-serif text-lg font-semibold text-on-surface">
-                        MCQs & Source Tutor
-                      </h3>
-                      <span className="citation-chip px-1.5 py-0.5">[04:10]</span>
-                    </div>
-                    <div className="space-y-2 rounded-[6px] border border-outline-variant bg-surface-container-lowest p-3.5">
-                      <p className="text-sm font-medium text-on-surface">
-                        Which mechanism injects token order into self-attention?
-                      </p>
-                      <div className="flex items-center justify-between rounded-[6px] border border-tertiary bg-tertiary-container px-3 py-2 text-xs font-medium text-tertiary">
-                        <span>B. Positional Encoding</span>
-                        <span className="inline-flex items-center gap-1 font-mono text-[11px]">
-                          <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.5} />
-                          Correct
-                        </span>
                       </div>
-                      <p className="text-xs leading-relaxed text-on-surface-variant">
-                        Every distractor receives an explicit explanation and textbook reference.
+                    )}
+
+                    {error && (
+                      <p className="mt-3 flex items-start gap-2 text-[13px] text-error">
+                        <XCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
+                        <span>{error}</span>
                       </p>
+                    )}
+
+                    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+                      <span className="font-mono text-[11px] text-ink-muted">
+                        {inputMode === "youtube"
+                          ? "Captions & transcripts · No login required"
+                          : ACCEPTED_TYPES_CAPTION}
+                      </span>
+
+                      <Button
+                        type="button"
+                        variant="primary"
+                        size="lg"
+                        loading={busy}
+                        loadingLabel="Creating…"
+                        onClick={handleLaunchStudySet}
+                      >
+                        <span>Create notebook</span>
+                        <kbd className="hidden font-mono text-[11px] font-normal opacity-70 lg:inline">
+                          ⌘↵
+                        </kbd>
+                      </Button>
                     </div>
                   </div>
-                  <p className="mt-4 font-mono text-xs text-on-surface-variant">
-                    Strict Grounding Default · Optional Socratic Mode
-                  </p>
-                </div>
-              </GlowBorderCard>
+                </PaperCard>
+              </motion.div>
             </div>
+
+            {/* Right Column: 5-col Specimen with Paper Stack */}
+            <motion.div
+              {...enterProps(3)}
+              className="relative lg:col-span-5 lg:mt-4"
+            >
+              <div className="relative max-h-[380px] overflow-hidden pb-4 lg:max-h-none lg:overflow-visible lg:pb-0">
+                {/* Faint 2-layer offset paper stack */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 translate-x-2 translate-y-2 rounded-[12px] border border-line bg-rail sm:translate-x-3 sm:translate-y-3"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 translate-x-1 translate-y-1 rounded-[12px] border border-line bg-rail sm:translate-x-1.5 sm:translate-y-1.5"
+                />
+
+                <PaperCard interactive padding="default" shadow={1}>
+                  <p className="font-mono text-xs text-ink-muted">
+                    Lecture 04 · Sample excerpt
+                  </p>
+                  <h2 className="mt-1 font-display text-[20px] font-medium leading-[1.25] text-ink">
+                    Scaled Dot-Product Attention
+                  </h2>
+                  <p className="mt-2.5 font-display text-[17px] leading-[1.7] text-ink-2">
+                    Dividing{" "}
+                    <code className="rounded-[4px] border border-line bg-sunken px-1 py-0.5 font-mono text-[0.82em] text-ink">
+                      QK^T
+                    </code>{" "}
+                    by{" "}
+                    <code className="rounded-[4px] border border-line bg-sunken px-1 py-0.5 font-mono text-[0.82em] text-ink">
+                      sqrt(d_k)
+                    </code>{" "}
+                    prevents <mark className="ll-mark">softmax saturation</mark> during training
+                    <CitationChip
+                      citation={SPECIMEN_CITATIONS[1].ref}
+                      excerpt={SPECIMEN_CITATIONS[1].excerpt}
+                    />
+                    <CitationChip
+                      citation={SPECIMEN_CITATIONS[2].ref}
+                      excerpt={SPECIMEN_CITATIONS[2].excerpt}
+                    />
+                    , keeping gradients stable across deep encoder stacks.
+                  </p>
+
+                  <div className="mt-4 rounded-[8px] border border-line bg-rail p-3">
+                    <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-ink-muted">
+                      <span>CS224N Lecture Transcript</span>
+                      <span className="tabular-nums">12:41</span>
+                    </div>
+                    <p className="mt-1 text-[13px] leading-snug text-ink-2">
+                      “Scaling restores unit variance prior to softmax so backpropagation stays conditioned.”
+                    </p>
+                  </div>
+
+                  <div className="mt-4 flex items-center justify-between border-t border-line pt-3">
+                    <span className="font-mono text-[11px] text-ink-muted">
+                      Notes · Cards · Quiz · Tutor
+                    </span>
+                    <Link
+                      href={`/study/${DEMO_STUDY_SET_ID}`}
+                      className="ll-touch-target inline-flex items-center gap-1 text-[13px] font-medium text-ink hover:underline"
+                    >
+                      <span>Open sample</span>
+                      <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    </Link>
+                  </div>
+                </PaperCard>
+
+                {/* Bottom fade cap under 1024px if clipped */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-[var(--ll-canvas)] to-transparent lg:hidden"
+                />
+              </div>
+            </motion.div>
           </div>
         </section>
 
-        {/* Study Library */}
-        <section id="study-library" className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="flex items-center gap-2 font-serif text-2xl font-semibold tracking-[-0.015em] text-on-surface">
-              <FolderOpen className="h-5 w-5 text-primary" strokeWidth={1.5} />
-              <span>Your Study Notebooks</span>
+        {/* Study Library Section */}
+        <section
+          id="study-library"
+          className="mx-auto max-w-[1200px] px-4 pb-16 sm:px-6 2xl:px-8"
+        >
+          {/* Library Section Heading */}
+          <div className="mb-5 mt-8 flex items-baseline justify-between border-b border-line pb-3">
+            <h2 className="font-display text-[24px] font-medium text-ink">
+              Your Study Notebooks
             </h2>
-            <span className="font-mono text-xs text-on-surface-variant">
-              {studySets.length} available
+            <span className="font-mono text-xs text-ink-muted tabular-nums">
+              {studySets.length} {studySets.length === 1 ? "notebook" : "notebooks"}
             </span>
           </div>
 
+          {!userEmail && guestNotebookCount > 0 && (
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-line bg-rail px-4 py-3">
+              <p className="text-[13px] text-ink-2">
+                {guestNotebookCount} notebook{guestNotebookCount === 1 ? "" : "s"} saved in this browser. Sign in to keep them synced across devices.
+              </p>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setAuthOpen(true)}
+              >
+                Sign in to sync
+              </Button>
+            </div>
+          )}
+
           {libraryError && (
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-[6px] border border-error/40 bg-error-container p-3 text-xs text-error">
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[var(--ll-error-border)] bg-[var(--ll-error-bg)] px-4 py-3 text-[13px] text-error">
               <p className="flex items-center gap-2">
                 <XCircle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
                 <span>{libraryError}</span>
               </p>
-              <button
-                type="button"
-                onClick={loadWorkspaceData}
-                className="min-h-7 rounded-[6px] border border-error bg-surface-container-lowest px-2.5 py-1 text-xs font-medium text-error transition hover:bg-error-container"
-              >
+              <Button type="button" variant="secondary" size="sm" onClick={loadWorkspaceData}>
                 Retry
-              </button>
+              </Button>
             </div>
           )}
 
+          {/* Library Toolbar */}
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="relative w-full sm:w-72">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
+                strokeWidth={1.5}
+              />
+              <input
+                type="search"
+                aria-label="Search notebooks"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search notebooks..."
+                className="h-9 w-full rounded-[8px] border border-line bg-card pl-9 pr-3 text-sm text-ink placeholder:text-ink-muted transition-colors hover:border-line-hover focus:border-[var(--ll-focus)] focus:outline-none focus-visible:outline-none"
+              />
+            </div>
+
+            <div className="flex items-center gap-2">
+              <label
+                htmlFor="library-sort"
+                className="text-[13px] font-medium text-ink-muted"
+              >
+                Sort
+              </label>
+              <select
+                id="library-sort"
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as LibrarySort)}
+                className="h-9 rounded-[8px] border border-line bg-card px-3 text-sm text-ink transition-colors hover:border-line-hover focus:border-[var(--ll-focus)] focus:outline-none"
+              >
+                <option value="recent">Recently updated</option>
+                <option value="title">Title A–Z</option>
+                <option value="sources">Most sources</option>
+              </select>
+            </div>
+          </div>
+
           {libraryLoading && studySets.length === 0 ? (
-            <div className="flex items-center gap-2 rounded-[8px] border border-outline-variant bg-surface-container p-5 font-mono text-xs text-on-surface-variant">
-              <Loader2 className="h-4 w-4 animate-spin text-primary" strokeWidth={1.5} />
-              <span>Loading notebooks…</span>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {[0, 1, 2].map((idx) => (
+                <div
+                  key={idx}
+                  aria-hidden="true"
+                  className="flex min-h-[148px] flex-col justify-between rounded-[12px] border border-line bg-card p-5 shadow-paper-1"
+                >
+                  <div className="space-y-3">
+                    <div className="ll-skeleton h-3 w-28 rounded-[6px]" />
+                    <div className="ll-skeleton h-5 w-4/5 rounded-[6px]" />
+                    <div className="ll-skeleton h-3.5 w-full rounded-[6px]" />
+                  </div>
+                  <div className="ll-skeleton h-3 w-24 rounded-[6px]" />
+                </div>
+              ))}
+            </div>
+          ) : filteredSets.length === 0 ? (
+            <div className="py-14 text-center">
+              <BookOpen className="mx-auto mb-3 h-5 w-5 text-ink-muted" strokeWidth={1.5} />
+              <h3 className="font-display text-[22px] font-medium text-ink">
+                {searchQuery ? "No matching notebooks" : "Your shelf is empty"}
+              </h3>
+              <p className="mx-auto mt-1 max-w-[44ch] text-sm text-ink-muted">
+                {searchQuery
+                  ? "Try another keyword or clear your search filter."
+                  : "Create a notebook above or inspect the sample lecture workbench."}
+              </p>
+              <div className="mt-4 flex items-center justify-center gap-2">
+                {searchQuery ? (
+                  <Button variant="ghost" size="sm" onClick={() => setSearchQuery("")}>
+                    Clear search
+                  </Button>
+                ) : (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() =>
+                      document.getElementById("workbench")?.scrollIntoView({ behavior: "smooth" })
+                    }
+                  >
+                    Try the specimen
+                  </Button>
+                )}
+              </div>
             </div>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {studySets.map((set) => {
-                const isConfirming = confirmDeleteId === set.id;
-                const isDeleting = deletingSetId === set.id;
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {filteredSets.map((set, idx) => {
+                const menuOpen = openMenuId === set.id;
+                const cardWrapperProps =
+                  !prefersReducedMotion && idx < 9
+                    ? {
+                        initial: { opacity: 0, y: 6 },
+                        animate: { opacity: 1, y: 0 },
+                        transition: {
+                          duration: 0.2,
+                          delay: idx * 0.03,
+                          ease: [0.16, 1, 0.3, 1] as const,
+                        },
+                      }
+                    : {};
                 return (
-                  <div
-                    key={set.id}
-                    className="group flex flex-col justify-between rounded-[8px] border border-outline-variant bg-surface-container p-5 transition hover:bg-surface-container-high"
-                  >
-                    <div className="mb-2.5 flex items-center justify-between gap-2">
-                      <span className="rounded-[4px] border border-secondary/35 bg-secondary-container px-2 py-0.5 font-mono text-[11px] uppercase text-secondary">
-                        {set.is_demo ? "Sample Notebook" : "Notebook"}
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs text-on-surface-variant">
-                          {set.source_count} sources
-                        </span>
-                        {!set.is_demo && (
-                          <button
-                            type="button"
-                            disabled={isDeleting}
-                            onClick={() =>
-                              setConfirmDeleteId((prev) => (prev === set.id ? null : set.id))
-                            }
-                            aria-label={`Delete ${set.title}`}
-                            title="Delete notebook"
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-outline-variant bg-surface-container-lowest text-on-surface-variant transition hover:border-error/40 hover:bg-error-container hover:text-error disabled:cursor-not-allowed disabled:opacity-50"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    <Link
-                      href={`/study/${set.id}`}
-                      className="flex flex-1 flex-col justify-between rounded-[4px] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+                  <motion.div key={set.id} {...cardWrapperProps}>
+                    <PaperCard
+                      interactive
+                      padding="none"
+                      shadow={1}
+                      className="group relative flex min-h-[148px] flex-col justify-between overflow-visible border-t-[3px] border-t-ink/80"
                     >
-                      <div>
-                        <h3 className="font-serif text-lg font-semibold leading-snug text-on-surface group-hover:underline">
-                          {set.title}
-                        </h3>
-                        {set.description && (
-                          <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-on-surface-variant">
-                            {set.description}
-                          </p>
-                        )}
-                      </div>
-                      {!isConfirming && (
-                        <span className="mt-4 inline-flex min-h-6 items-center gap-1.5 py-1 font-mono text-xs font-medium text-secondary group-hover:underline">
-                          <span>Open Notebook</span>
-                          <ArrowRight
-                            className="h-3.5 w-3.5 transition group-hover:translate-x-0.5"
-                            strokeWidth={1.5}
-                          />
-                        </span>
-                      )}
-                    </Link>
+                      <div className="flex flex-1 flex-col justify-between p-5">
+                        <div>
+                          <div className="mb-2 flex items-center justify-between gap-2">
+                            <span className="text-xs text-ink-muted">
+                              {set.is_demo ? "Sample notebook" : "Notebook"} ·{" "}
+                              {formatRelativeDate(set.updated_at || set.created_at)}
+                            </span>
+                            {!set.is_demo && (
+                              <div className="relative">
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  aria-label={`Actions for ${set.title}`}
+                                  aria-expanded={menuOpen}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setOpenMenuId((prev) => (prev === set.id ? null : set.id));
+                                  }}
+                                >
+                                  <MoreHorizontal className="h-4 w-4" strokeWidth={1.5} />
+                                </Button>
+                                {menuOpen && (
+                                  <div
+                                    role="menu"
+                                    onMouseDown={(e) => e.stopPropagation()}
+                                    className="absolute right-0 top-full z-30 mt-1 w-44 rounded-[12px] border border-line bg-popover p-1.5 shadow-paper-3"
+                                  >
+                                    <Link
+                                      href={`/study/${set.id}`}
+                                      role="menuitem"
+                                      className="flex items-center gap-2 rounded-[6px] px-2.5 py-2 text-[13px] font-medium text-ink transition-colors hover:bg-sunken"
+                                    >
+                                      <FileText className="h-4 w-4" strokeWidth={1.5} />
+                                      <span>Open notebook</span>
+                                    </Link>
+                                    <button
+                                      type="button"
+                                      role="menuitem"
+                                      onClick={() => {
+                                        setOpenMenuId(null);
+                                        setPendingDeleteSet(set);
+                                      }}
+                                      className="flex w-full items-center gap-2 rounded-[6px] px-2.5 py-2 text-left text-[13px] font-medium text-error transition-colors hover:bg-[var(--ll-error-bg)]"
+                                    >
+                                      <Trash2 className="h-4 w-4" strokeWidth={1.5} />
+                                      <span>Delete notebook</span>
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
 
-                    {isConfirming && (
-                      <div className="mt-4 flex items-center justify-between gap-2 rounded-[6px] border border-error/35 bg-error-container px-3 py-2">
-                        <span className="text-xs font-medium text-error">
-                          Delete notebook?
-                        </span>
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            disabled={isDeleting}
-                            onClick={() => setConfirmDeleteId(null)}
-                            className="min-h-7 rounded-[6px] border border-outline-variant bg-surface-container px-2.5 py-1 text-xs font-medium text-on-surface transition hover:bg-surface-container-high disabled:opacity-50"
+                          <Link
+                            href={`/study/${set.id}`}
+                            className="block rounded-[4px] focus-visible:outline-2"
                           >
-                            Cancel
-                          </button>
-                          <button
-                            type="button"
-                            disabled={isDeleting}
-                            onClick={() => handleDeleteNotebook(set.id)}
-                            className="inline-flex min-h-7 items-center gap-1 rounded-[6px] border border-error bg-surface-container-lowest px-2.5 py-1 text-xs font-medium text-error transition hover:bg-error-container disabled:opacity-60"
+                            <h3 className="line-clamp-2 font-display text-[20px] font-medium leading-snug text-ink group-hover:underline">
+                              {set.title}
+                            </h3>
+                            {set.description && (
+                              <p className="mt-1.5 line-clamp-2 text-[13px] leading-[1.45] text-ink-muted">
+                                {set.description}
+                              </p>
+                            )}
+                          </Link>
+                        </div>
+
+                        <div className="mt-4 flex items-center justify-between border-t border-line pt-3 font-mono text-xs text-ink-muted tabular-nums">
+                          <span>
+                            {set.source_count} {set.source_count === 1 ? "source" : "sources"}
+                          </span>
+                          <Link
+                            href={`/study/${set.id}`}
+                            className="inline-flex items-center gap-1 text-ink-2 transition-colors group-hover:text-ink"
                           >
-                            {isDeleting && <Loader2 className="h-3 w-3 animate-spin" strokeWidth={1.5} />}
-                            <span>{isDeleting ? "Deleting…" : "Confirm Delete"}</span>
-                          </button>
+                            <span>Open</span>
+                            <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+                          </Link>
                         </div>
                       </div>
-                    )}
-                  </div>
+                    </PaperCard>
+                  </motion.div>
                 );
               })}
             </div>
@@ -693,25 +802,99 @@ export default function HomePage() {
         </section>
       </main>
 
-      <footer className="border-t border-outline-variant bg-surface-container-low py-5">
-        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-3 px-4 text-xs text-on-surface-variant sm:flex-row sm:items-center sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-center gap-3">
-            <BrandLogo size="sm" />
-            <span className="border-l border-outline-variant pl-3">
-              Editorial Study Notebook · Hack2skill × PromptWars
-            </span>
+      {/* Minimal Footer */}
+      <footer className="border-t border-line bg-canvas py-5">
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 px-4 font-mono text-xs text-ink-muted sm:px-6 2xl:px-8">
+          <div className="flex items-center gap-3">
+            <span>Learnloop</span>
+            <span>·</span>
+            <span>Study Notebook</span>
           </div>
-          <div className="flex flex-wrap items-center gap-4 font-mono">
-            <Link href="/signin" className="inline-flex min-h-6 items-center py-1 text-secondary hover:underline">
-              Account Sign In
+          <div className="flex items-center gap-4">
+            <Link href="/signin" className="ll-touch-target text-ink-2 hover:text-ink hover:underline">
+              Account sign in
             </Link>
-            <span>Notes · Index Flashcards · Diagnostic MCQs · Grounded Tutor</span>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="ll-touch-target text-ink-2 hover:text-ink hover:underline"
+            >
+              {theme === "dark" ? "Light paper" : "Dark charcoal"}
+            </button>
           </div>
         </div>
       </footer>
 
+      {/* Delete Confirmation Dialog */}
+      {pendingDeleteSet && (
+        <dialog
+          ref={deleteDialogRef}
+          onCancel={handleDeleteCancel}
+          onClick={handleDeleteBackdrop}
+          aria-labelledby="delete-notebook-title"
+          className="m-0 mt-auto max-h-[90vh] w-full max-w-none rounded-t-[16px] border border-line bg-popover p-0 text-ink shadow-paper-3 sm:m-auto sm:w-[calc(100%-2rem)] sm:max-w-[440px] sm:rounded-[16px]"
+        >
+          <div className="p-6">
+            <div
+              aria-hidden="true"
+              className="mx-auto mb-3 h-1 w-9 rounded-full bg-line-strong sm:hidden"
+            />
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2
+                  id="delete-notebook-title"
+                  className="font-display text-[22px] font-medium text-ink"
+                >
+                  Delete notebook?
+                </h2>
+                <p className="mt-1.5 text-sm leading-relaxed text-ink-2">
+                  “{pendingDeleteSet.title}” and its generated notes, flashcards, quiz history, and tutor chat will be permanently removed.
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                disabled={Boolean(deletingSetId)}
+                onClick={() => setPendingDeleteSet(null)}
+                aria-label="Cancel delete"
+              >
+                <X className="h-4 w-4" strokeWidth={1.5} />
+              </Button>
+            </div>
+            <div className="mt-5 flex items-center justify-end gap-2 border-t border-line pt-4">
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                disabled={Boolean(deletingSetId)}
+                onClick={() => setPendingDeleteSet(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                size="md"
+                loading={Boolean(deletingSetId)}
+                loadingLabel="Deleting…"
+                onClick={handleConfirmDeleteNotebook}
+              >
+                <Trash2 className="h-4 w-4" strokeWidth={1.5} />
+                <span>Delete notebook</span>
+              </Button>
+            </div>
+          </div>
+        </dialog>
+      )}
+
       <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
-      <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} onAuthSuccess={loadWorkspaceData} />
+      <AuthModal
+        open={authOpen}
+        guestNotebookCount={guestNotebookCount}
+        onClose={() => setAuthOpen(false)}
+        onAuthSuccess={loadWorkspaceData}
+      />
     </div>
   );
 }

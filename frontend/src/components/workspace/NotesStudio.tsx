@@ -1,67 +1,81 @@
 "use client";
 
-import { useState } from "react";
-import { CheckCircle2, Download, FileText, XCircle } from "lucide-react";
-import { GenerateButton } from "@/components/ui/generate-button";
-import { generateNotes } from "@/lib/api";
-import { notesToMarkdown, triggerFileDownload } from "@/lib/export";
+import { FileText, XCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { CitationChip } from "@/components/ui/citation-chip";
+import { PaperCard } from "@/components/ui/paper-card";
 import { splitFormattedNoteSegments } from "@/lib/highlight";
-import type { CitationRef, NoteMode, StructuredNotesContent, StudyArtifactRecord } from "@/lib/types";
+import type {
+  CitationRef,
+  NoteMode,
+  SourceItem,
+  StructuredNotesContent,
+  StudyArtifactRecord,
+} from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 interface NotesStudioProps {
-  studySetId: string;
-  artifacts: StudyArtifactRecord[];
+  notes: StructuredNotesContent | null;
+  activeArtifact: StudyArtifactRecord | null;
+  selectedMode: NoteMode;
+  sources: SourceItem[];
+  loading: boolean;
+  error: string;
   hasReadySources: boolean;
-  onArtifactCreated: (artifact: StudyArtifactRecord) => void;
+  onGenerate: () => void;
   onCitationClick: (citation: CitationRef) => void;
 }
 
-const NOTE_MODES: { id: NoteMode; label: string }[] = [
-  { id: "executive_summary", label: "Executive Summary" },
-  { id: "structured_outline", label: "Structured Outline" },
-  { id: "key_concepts", label: "Key Concepts" },
-  { id: "eli5_cheatsheet", label: "ELI5 Cheat Sheet" },
-];
+function formatUpdatedRelative(iso?: string): string {
+  if (!iso) return "sample snapshot";
+  const ts = Date.parse(iso);
+  if (Number.isNaN(ts)) return "saved";
+  const diffMin = Math.max(0, Math.floor((Date.now() - ts) / 60000));
+  if (diffMin < 1) return "just now";
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHrs = Math.floor(diffMin / 60);
+  if (diffHrs < 24) return `${diffHrs}h ago`;
+  return new Date(ts).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+function NotesSkeleton() {
+  return (
+    <div aria-busy="true" aria-label="Generating study notes" className="min-h-[420px] space-y-6">
+      <div className="space-y-3 border-b border-line pb-5">
+        <div className="ll-skeleton h-8 w-3/4 rounded-[6px]" />
+        <div className="ll-skeleton h-3.5 w-1/2 rounded-[6px]" />
+        <div className="ll-skeleton h-4 w-full rounded-[6px]" />
+        <div className="ll-skeleton h-4 w-5/6 rounded-[6px]" />
+      </div>
+      <div className="space-y-3">
+        <div className="ll-skeleton h-6 w-2/5 rounded-[6px]" />
+        <div className="ll-skeleton h-4 w-full rounded-[6px]" />
+        <div className="ll-skeleton h-4 w-11/12 rounded-[6px]" />
+        <div className="ll-skeleton h-4 w-4/5 rounded-[6px]" />
+      </div>
+    </div>
+  );
+}
 
 export function NotesStudio({
-  studySetId,
-  artifacts,
+  notes,
+  activeArtifact,
+  selectedMode,
+  sources,
+  loading,
+  error,
   hasReadySources,
-  onArtifactCreated,
+  onGenerate,
   onCitationClick,
 }: NotesStudioProps) {
-  const [selectedMode, setSelectedMode] = useState<NoteMode>("structured_outline");
-  const [focusTopic, setFocusTopic] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-
-  const noteArtifacts = artifacts.filter((a) => a.artifact_type === "notes");
-  const activeArtifact =
-    noteArtifacts.find((a) => a.variant === selectedMode) || noteArtifacts[0] || null;
-  const notes = activeArtifact ? (activeArtifact.content as StructuredNotesContent) : null;
   const keyTermStrings = notes?.key_terms?.map((kt) => kt.term) ?? [];
-
-  const handleGenerate = async (modeToGenerate: NoteMode) => {
-    setSelectedMode(modeToGenerate);
-    setLoading(true);
-    setError("");
-    try {
-      const created = await generateNotes(studySetId, modeToGenerate, focusTopic);
-      onArtifactCreated(created);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to generate study notes");
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const renderRichText = (text: string) => {
     const segments = splitFormattedNoteSegments(text, keyTermStrings);
     return segments.map((seg, idx) => {
       if (seg.kind === "highlight") {
         return (
-          <mark key={idx} className="marker-highlight">
+          <mark key={idx} className="ll-mark">
             {seg.text}
           </mark>
         );
@@ -70,7 +84,7 @@ export function NotesStudio({
         return (
           <code
             key={idx}
-            className="rounded-[4px] border border-outline-variant bg-surface-container-low px-1 py-0.5 font-mono text-[0.875em] text-on-surface"
+            className="rounded-[4px] border border-line bg-sunken px-1.5 py-0.5 font-mono text-[0.875em] text-ink"
           >
             {seg.text}
           </code>
@@ -83,145 +97,101 @@ export function NotesStudio({
   const renderCitationBadges = (refs: number[]) => {
     if (!refs || refs.length === 0) return null;
     return (
-      <span className="ml-1.5 inline-flex flex-wrap gap-1 align-baseline">
+      <span className="ml-1 inline-flex flex-wrap items-baseline">
         {refs.map((refNum) => {
           const meta = notes?.source_map?.find((m) => m.ref === refNum);
           return (
-            <button
+            <CitationChip
               key={refNum}
-              type="button"
-              title={meta ? `${meta.source_title} · ${meta.locator}` : `Source [${refNum}]`}
-              onClick={() => meta && onCitationClick(meta)}
-              className="citation-chip inline-flex items-center px-1.5 py-0.5 transition"
-            >
-              [{refNum}]
-            </button>
+              label={`[${refNum}]`}
+              citation={meta}
+              onInspectSource={onCitationClick}
+            />
           );
         })}
       </span>
     );
   };
 
+  const sourceTypeLabel =
+    sources.length > 0
+      ? Array.from(new Set(sources.map((s) => s.source_type))).join(" + ")
+      : "notebook";
+  const citationCount = notes?.source_map?.length ?? 0;
+
   return (
-    <div className="mx-auto w-full max-w-[70ch] space-y-6">
-      <div className="flex flex-col gap-3 rounded-[8px] border border-outline-variant bg-surface-container p-4">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {NOTE_MODES.map((m) => {
-            const isSelected = selectedMode === m.id;
-            const isCached = noteArtifacts.some((a) => a.variant === m.id);
-            return (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => setSelectedMode(m.id)}
-                className={cn(
-                  "min-h-9 rounded-[6px] border px-2.5 py-1.5 text-xs font-medium transition",
-                  isSelected
-                    ? "border-primary bg-primary-container text-on-primary"
-                    : "border-outline-variant bg-surface-container-low text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface"
-                )}
-              >
-                {m.label}
-                {isCached ? " *" : ""}
-              </button>
-            );
-          })}
+    <div className="mx-auto w-full max-w-[68ch] space-y-6">
+      {error && (
+        <div className="flex items-start gap-2 rounded-[8px] border border-[var(--ll-error-border)] bg-[var(--ll-error-bg)] p-3 text-[13px] text-error">
+          <XCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
+          <span>{error}</span>
         </div>
+      )}
 
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <input
-            type="text"
-            aria-label="Optional focus topic"
-            value={focusTopic}
-            onChange={(e) => setFocusTopic(e.target.value)}
-            placeholder="Focus topic (optional)..."
-            className="min-h-10 flex-1 rounded-[6px] border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant"
-          />
-          <div className="flex items-center gap-2">
-            <GenerateButton
-              hue={207}
-              isGenerating={loading}
-              disabled={loading || !hasReadySources}
-              onClick={() => handleGenerate(selectedMode)}
-              idleLabel={notes?.mode === selectedMode ? "Regenerate Notes" : "Generate Notes"}
-              generatingLabel="Generating Notes..."
-              wrapperClassName="flex-1 sm:flex-none"
-              className="w-full sm:w-auto"
-            />
-
-            {notes && (
-              <button
-                type="button"
-                onClick={() =>
-                  triggerFileDownload(
-                    `${notes.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.md`,
-                    notesToMarkdown(notes),
-                    "text/markdown;charset=utf-8"
-                  )
-                }
-                className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-[6px] border border-outline-variant bg-surface-container-low px-3 py-2 text-xs font-medium text-on-surface transition hover:bg-surface-container-high"
-              >
-                <Download className="h-3.5 w-3.5" strokeWidth={1.5} />
-                <span>Export .MD</span>
-              </button>
-            )}
-          </div>
-        </div>
-
-        {error && (
-          <p className="flex items-start gap-2 rounded-[6px] border border-error/40 bg-error-container p-2.5 text-xs text-error">
-            <XCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
-            <span>{error}</span>
+      {loading && !notes ? (
+        <NotesSkeleton />
+      ) : !notes ? (
+        <div className="rounded-[12px] border border-dashed border-line-strong bg-card p-10 text-center">
+          <FileText className="mx-auto mb-3 h-5 w-5 text-ink-muted" strokeWidth={1.5} />
+          <h1 className="font-display text-[22px] font-medium text-ink">
+            No {selectedMode.replace("_", " ")} notes yet
+          </h1>
+          <p className="mx-auto mt-1 max-w-[44ch] text-sm text-ink-muted">
+            Synthesize citation-backed notes from your indexed study sources.
           </p>
-        )}
-      </div>
-
-      {!notes ? (
-        <div className="rounded-[8px] border border-dashed border-outline-variant bg-surface-container p-10 text-center">
-          <FileText className="mx-auto mb-3 h-6 w-6 text-on-surface-variant" strokeWidth={1.5} />
-          <p className="font-serif text-lg font-semibold text-on-surface">
-            No structured notes generated yet
-          </p>
-          <p className="mt-1 text-sm text-on-surface-variant">
-            Select a study format above and click Generate Notes to synthesize citation-backed notes.
-          </p>
+          <Button
+            type="button"
+            variant="primary"
+            size="md"
+            disabled={!hasReadySources}
+            loading={loading}
+            loadingLabel="Generating…"
+            onClick={onGenerate}
+            className="mt-5"
+          >
+            Generate notes
+          </Button>
         </div>
       ) : (
-        <article className="space-y-8 rounded-[8px] border border-outline-variant bg-surface-container p-6 sm:p-9">
-          <header className="border-b border-outline-variant pb-5">
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-secondary">
-              <span>{notes.mode.replace("_", " ").toUpperCase()}</span>
-              {activeArtifact && (
-                <span className="text-on-surface-variant">
-                  {activeArtifact.model_used} · {activeArtifact.prompt_version}
-                </span>
-              )}
-            </div>
-            <h2 className="font-serif text-[1.75rem] font-semibold leading-[1.2] tracking-[-0.015em] text-on-surface sm:text-[2rem]">
+        <article
+          className={cn(
+            "ll-prose min-h-[420px] space-y-8 transition-opacity duration-200 ease-[var(--ease-out)]",
+            loading ? "opacity-50" : "opacity-100"
+          )}
+        >
+          {/* Note Header — single mono meta line, zero pills, zero inline model names */}
+          <header className="border-b border-line pb-6">
+            <h1 className="font-display text-[1.75rem] font-medium leading-[1.15] tracking-[-0.015em] text-ink [text-wrap:balance] sm:text-[2rem]">
               {notes.title}
-            </h2>
-            <p className="mt-3 text-[16px] leading-[1.65] text-on-surface-variant">
+            </h1>
+            <p className="mt-2 font-mono text-[12px] text-ink-muted tabular-nums">
+              {sourceTypeLabel} · {sources.length} {sources.length === 1 ? "source" : "sources"} ·{" "}
+              {citationCount} {citationCount === 1 ? "citation" : "citations"} · updated{" "}
+              {formatUpdatedRelative(activeArtifact?.created_at)}
+            </p>
+            <p className="mt-4 font-display text-[1.0625rem] leading-[1.7] text-ink-2 [text-wrap:pretty] sm:text-[1.125rem]">
               {renderRichText(notes.overview)}
             </p>
           </header>
 
+          {/* Sections */}
           <div className="space-y-8">
             {notes.sections.map((section, idx) => {
               const cleanHeading = section.heading.replace(/^\s*\d+[.):]\s+/, "");
               return (
                 <section key={`${section.heading}-${idx}`} className="space-y-3">
-                  <h3 className="flex items-baseline gap-2.5 font-serif text-[1.25rem] font-semibold leading-[1.3] text-on-surface sm:text-[1.375rem]">
-                    <span className="font-mono text-sm font-medium text-secondary">
+                  <h2 className="flex items-baseline gap-2.5 font-display text-[1.5rem] font-medium leading-[1.25] tracking-[-0.01em] text-ink [text-wrap:balance]">
+                    <span className="font-mono text-sm font-medium tabular-nums text-cite">
                       {String(idx + 1).padStart(2, "0")}.
                     </span>
                     <span>{cleanHeading}</span>
-                  </h3>
-                  <p className="text-[16px] leading-[1.65] text-on-surface-variant">
+                  </h2>
+                  <p className="font-display text-[1.0625rem] leading-[1.7] text-ink-2 [text-wrap:pretty] sm:text-[1.125rem]">
                     {renderRichText(section.summary)}
                   </p>
-                  <ul className="list-disc space-y-2.5 pl-5 text-[16px] leading-[1.65] text-on-surface marker:text-on-surface-variant">
+                  <ul className="list-disc space-y-2.5 pl-5 font-display text-[1.0625rem] leading-[1.7] text-ink marker:text-ink-muted sm:text-[1.125rem]">
                     {section.bullets.map((b, bIdx) => (
-                      <li key={bIdx}>
+                      <li key={bIdx} className="[text-wrap:pretty]">
                         <span>{renderRichText(b.point)}</span>
                         {renderCitationBadges(b.citation_refs)}
                       </li>
@@ -232,42 +202,38 @@ export function NotesStudio({
             })}
           </div>
 
+          {/* Key Terms */}
           {notes.key_terms.length > 0 && (
-            <section className="space-y-3 border-t border-outline-variant pt-6">
-              <h3 className="font-mono text-xs font-medium uppercase tracking-wider text-on-surface-variant">
-                Key Concepts & Definitions
-              </h3>
+            <section className="space-y-4 border-t border-line pt-6">
+              <h2 className="font-display text-[20px] font-medium text-ink">
+                Key concepts & definitions
+              </h2>
               <div className="grid gap-3 sm:grid-cols-2">
                 {notes.key_terms.map((kt, idx) => (
-                  <div
-                    key={idx}
-                    className="rounded-[6px] border border-outline-variant bg-surface-container-lowest p-4"
-                  >
+                  <PaperCard key={idx} padding="compact" shadow={1}>
                     <div className="mb-1.5 flex items-start justify-between gap-2">
-                      <mark className="marker-highlight text-sm">{kt.term}</mark>
+                      <mark className="ll-mark text-[15px] font-medium">{kt.term}</mark>
                       {renderCitationBadges(kt.citation_refs)}
                     </div>
-                    <p className="text-sm leading-[1.6] text-on-surface-variant">
+                    <p className="text-[15px] leading-[1.5] text-ink-2">
                       {renderRichText(kt.definition)}
                     </p>
-                  </div>
+                  </PaperCard>
                 ))}
               </div>
             </section>
           )}
 
+          {/* Exam Takeaways */}
           {notes.exam_takeaways.length > 0 && (
-            <section className="rounded-[6px] border border-outline-variant border-l-[3px] border-l-tertiary bg-surface-container-low p-5">
-              <div className="mb-3 flex items-center gap-2 text-tertiary">
-                <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={1.5} />
-                <h3 className="font-mono text-xs font-medium uppercase tracking-wider">
-                  High-Yield Exam Takeaways
-                </h3>
-              </div>
-              <ul className="space-y-2.5 text-[15px] leading-[1.6] text-on-surface">
+            <section className="rounded-[12px] border border-line border-l-[3px] border-l-ink bg-rail p-5">
+              <h2 className="mb-3 font-display text-[18px] font-medium text-ink">
+                Exam takeaways
+              </h2>
+              <ul className="space-y-2.5 text-[15px] leading-[1.55] text-ink">
                 {notes.exam_takeaways.map((tip, idx) => (
                   <li key={idx} className="flex items-start gap-2.5">
-                    <span className="font-mono text-xs font-medium text-tertiary">
+                    <span className="font-mono text-xs font-medium tabular-nums text-ink-muted">
                       {String(idx + 1).padStart(2, "0")}.
                     </span>
                     <span>{renderRichText(tip)}</span>

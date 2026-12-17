@@ -6,21 +6,23 @@ import "./globals.css";
 
 const newsreader = Newsreader({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
   style: ["normal", "italic"],
+  display: "swap",
   variable: "--font-newsreader",
 });
 
 const ibmPlexSans = IBM_Plex_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-ibm-plex-sans",
+  weight: ["400", "500", "600"],
+  display: "swap",
+  variable: "--font-plex-sans",
 });
 
 const ibmPlexMono = IBM_Plex_Mono({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-ibm-plex-mono",
+  weight: ["400", "500"],
+  display: "swap",
+  variable: "--font-plex-mono",
 });
 
 export const metadata: Metadata = {
@@ -83,7 +85,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${newsreader.variable} ${ibmPlexSans.variable} ${ibmPlexMono.variable} min-h-screen antialiased selection:bg-highlight selection:text-highlight-ink`}
+        className={`${newsreader.variable} ${ibmPlexSans.variable} ${ibmPlexMono.variable} min-h-screen antialiased selection:bg-[var(--ll-term-bg)] selection:text-ink`}
       >
         <ThemeProvider>{children}</ThemeProvider>
       </body>
