@@ -2,13 +2,37 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Check, ListChecks, RotateCcw, X, XCircle } from "lucide-react";
+import { Check, ListChecks, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CitationChip } from "@/components/ui/citation-chip";
 import { PaperCard } from "@/components/ui/paper-card";
+import { InlineErrorBanner } from "@/components/workspace/InlineErrorBanner";
 import { generateQuiz, submitQuizAttempt } from "@/lib/api";
 import type { CitationRef, McqQuizContent, QuizDifficulty, StudyArtifactRecord } from "@/lib/types";
 import { cn } from "@/lib/utils";
+
+interface QuizFeedbackBadgeProps {
+  correct: boolean;
+  prefersReducedMotion: boolean;
+}
+
+function QuizFeedbackBadge({ correct, prefersReducedMotion }: QuizFeedbackBadgeProps) {
+  const Icon = correct ? Check : X;
+  return (
+    <motion.span
+      initial={prefersReducedMotion ? false : { scale: 0.6, opacity: 0 }}
+      animate={{ scale: 1, opacity: 1 }}
+      transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+      className={cn(
+        "inline-flex shrink-0 items-center gap-1 font-mono text-xs font-medium",
+        correct ? "text-success" : "text-error"
+      )}
+    >
+      <Icon className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+      <span>{correct ? "Correct" : "Incorrect"}</span>
+    </motion.span>
+  );
+}
 
 interface QuizStudioProps {
   studySetId: string;
@@ -138,12 +162,7 @@ export function QuizStudio({
         </Button>
       </div>
 
-      {error && (
-        <p className="flex items-start gap-2 rounded-[8px] border border-[var(--ll-error-border)] bg-[var(--ll-error-bg)] p-3 text-[13px] text-error">
-          <XCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
-          <span>{error}</span>
-        </p>
-      )}
+      <InlineErrorBanner message={error} />
 
       {!quiz ? (
         <div className="rounded-[12px] border border-dashed border-line-strong bg-card p-12 text-center">
@@ -275,27 +294,11 @@ export function QuizStudio({
                             <span>{opt}</span>
                           </span>
 
-                          {submitted && isCorrect && (
-                            <motion.span
-                              initial={prefersReducedMotion ? false : { scale: 0.6, opacity: 0 }}
-                              animate={{ scale: 1, opacity: 1 }}
-                              transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-                              className="inline-flex shrink-0 items-center gap-1 font-mono text-xs font-medium text-success"
-                            >
-                              <Check className="h-4 w-4 shrink-0" strokeWidth={1.5} />
-                              <span>Correct</span>
-                            </motion.span>
-                          )}
-                          {submitted && isPicked && !isCorrect && (
-                            <motion.span
-                              initial={prefersReducedMotion ? false : { scale: 0.6, opacity: 0 }}
-                              animate={{ scale: 1, opacity: 1 }}
-                              transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-                              className="inline-flex shrink-0 items-center gap-1 font-mono text-xs font-medium text-error"
-                            >
-                              <X className="h-4 w-4 shrink-0" strokeWidth={1.5} />
-                              <span>Incorrect</span>
-                            </motion.span>
+                          {submitted && (isCorrect || isPicked) && (
+                            <QuizFeedbackBadge
+                              correct={isCorrect}
+                              prefersReducedMotion={Boolean(prefersReducedMotion)}
+                            />
                           )}
                         </button>
                         {submitted && (

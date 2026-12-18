@@ -19,7 +19,7 @@ const GUEST_STORAGE_KEY = "learnloop_guest_session";
 const BYOK_KEY_STORAGE = "learnloop_byok_api_key";
 const BYOK_PROVIDER_STORAGE = "learnloop_byok_provider";
 
-export function getOrCreateGuestToken(): string {
+function getOrCreateGuestToken(): string {
   if (typeof window === "undefined") return "";
   let token = window.localStorage.getItem(GUEST_STORAGE_KEY);
   if (!token || token.length < 8) {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -27,14 +28,20 @@ import { useTheme } from "@/components/ThemeProvider";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { AuthAccountButton } from "@/components/workspace/AuthAccountButton";
-import { AuthModal } from "@/components/workspace/AuthModal";
 import { BackendStatusPill } from "@/components/workspace/BackendStatusPill";
-import { FlashcardsStudio } from "@/components/workspace/FlashcardsStudio";
 import { NotesStudio } from "@/components/workspace/NotesStudio";
-import { QuizStudio } from "@/components/workspace/QuizStudio";
-import { SettingsModal } from "@/components/workspace/SettingsModal";
 import { SourcesRail } from "@/components/workspace/SourcesRail";
 import { TutorChatDrawer } from "@/components/workspace/TutorChatDrawer";
+import { WorkspaceModals } from "@/components/workspace/WorkspaceModals";
+
+const FlashcardsStudio = dynamic(
+  () => import("@/components/workspace/FlashcardsStudio").then((m) => m.FlashcardsStudio),
+  { ssr: false }
+);
+const QuizStudio = dynamic(
+  () => import("@/components/workspace/QuizStudio").then((m) => m.QuizStudio),
+  { ssr: false }
+);
 import { useModalDialog } from "@/hooks/useDialogDismiss";
 import { generateNotes, getStudySetDetail } from "@/lib/api";
 import { flashcardsToAnkiCsv, notesToMarkdown, triggerFileDownload } from "@/lib/export";
@@ -92,6 +99,10 @@ export default function StudyWorkspacePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [centerTab, setCenterTab] = useState<CenterTab>("notes");
+  const [visitedTabs, setVisitedTabs] = useState<{ flashcards: boolean; quiz: boolean }>({
+    flashcards: false,
+    quiz: false,
+  });
   const [mobilePane, setMobilePane] = useState<MobilePane>("notes");
 
   const [selectedNoteMode, setSelectedNoteMode] = useState<NoteMode>("structured_outline");
@@ -138,12 +149,18 @@ export default function StudyWorkspacePage() {
     if (normalized === "notes" || normalized === "flashcards" || normalized === "quiz") {
       setCenterTab(normalized);
       setMobilePane(normalized);
+      if (normalized === "flashcards" || normalized === "quiz") {
+        setVisitedTabs((prev) => ({ ...prev, [normalized]: true }));
+      }
     }
   }, []);
 
   const selectCenterTab = useCallback((nextTab: CenterTab) => {
     setCenterTab(nextTab);
     setMobilePane(nextTab);
+    if (nextTab === "flashcards" || nextTab === "quiz") {
+      setVisitedTabs((prev) => (prev[nextTab] ? prev : { ...prev, [nextTab]: true }));
+    }
     if (typeof window !== "undefined") {
       const url = new URL(window.location.href);
       if (nextTab === "notes") {
@@ -911,27 +928,31 @@ export default function StudyWorkspacePage() {
                 />
               </div>
 
-              <div className={centerTab === "flashcards" ? "block" : "hidden"}>
-                <FlashcardsStudio
-                  studySetId={studySetId}
-                  artifacts={detail.artifacts}
-                  initialProgress={detail.flashcard_progress}
-                  hasReadySources={hasReadySources}
-                  isActive={centerTab === "flashcards" && mobilePane === "flashcards"}
-                  onArtifactCreated={handleArtifactCreated}
-                  onCitationClick={handleCitationClick}
-                />
-              </div>
+              {(visitedTabs.flashcards || centerTab === "flashcards") && (
+                <div className={centerTab === "flashcards" ? "block" : "hidden"}>
+                  <FlashcardsStudio
+                    studySetId={studySetId}
+                    artifacts={detail.artifacts}
+                    initialProgress={detail.flashcard_progress}
+                    hasReadySources={hasReadySources}
+                    isActive={centerTab === "flashcards" && mobilePane === "flashcards"}
+                    onArtifactCreated={handleArtifactCreated}
+                    onCitationClick={handleCitationClick}
+                  />
+                </div>
+              )}
 
-              <div className={centerTab === "quiz" ? "block" : "hidden"}>
-                <QuizStudio
-                  studySetId={studySetId}
-                  artifacts={detail.artifacts}
-                  hasReadySources={hasReadySources}
-                  onArtifactCreated={handleArtifactCreated}
-                  onCitationClick={handleCitationClick}
-                />
-              </div>
+              {(visitedTabs.quiz || centerTab === "quiz") && (
+                <div className={centerTab === "quiz" ? "block" : "hidden"}>
+                  <QuizStudio
+                    studySetId={studySetId}
+                    artifacts={detail.artifacts}
+                    hasReadySources={hasReadySources}
+                    onArtifactCreated={handleArtifactCreated}
+                    onCitationClick={handleCitationClick}
+                  />
+                </div>
+              )}
             </div>
           </div>
         </main>
@@ -1151,8 +1172,13 @@ export default function StudyWorkspacePage() {
         </dialog>
       )}
 
-      <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
-      <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} onAuthSuccess={loadStudySet} />
+      <WorkspaceModals
+        settingsOpen={settingsOpen}
+        onCloseSettings={() => setSettingsOpen(false)}
+        authOpen={authOpen}
+        onCloseAuth={() => setAuthOpen(false)}
+        onAuthSuccess={loadStudySet}
+      />
     </div>
   );
 }

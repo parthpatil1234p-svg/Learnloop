@@ -25,9 +25,8 @@ import { CitationChip } from "@/components/ui/citation-chip";
 import { PaperCard } from "@/components/ui/paper-card";
 import { UnderlineTabs } from "@/components/ui/underline-tabs";
 import { AuthAccountButton } from "@/components/workspace/AuthAccountButton";
-import { AuthModal } from "@/components/workspace/AuthModal";
 import { BackendStatusPill } from "@/components/workspace/BackendStatusPill";
-import { SettingsModal } from "@/components/workspace/SettingsModal";
+import { WorkspaceModals } from "@/components/workspace/WorkspaceModals";
 import { useModalDialog } from "@/hooks/useDialogDismiss";
 import {
   createStudySet,
@@ -900,11 +899,12 @@ export default function HomePage() {
         </dialog>
       )}
 
-      <SettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
-      <AuthModal
-        open={authOpen}
+      <WorkspaceModals
+        settingsOpen={settingsOpen}
+        onCloseSettings={() => setSettingsOpen(false)}
+        authOpen={authOpen}
         guestNotebookCount={guestNotebookCount}
-        onClose={() => setAuthOpen(false)}
+        onCloseAuth={() => setAuthOpen(false)}
         onAuthSuccess={loadWorkspaceData}
       />
     </div>

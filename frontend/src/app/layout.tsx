@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans, Newsreader } from "next/font/google";
+import Script from "next/script";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { clientEnv } from "@/lib/env";
 import "./globals.css";
@@ -87,6 +88,13 @@ export default function RootLayout({
       <body
         className={`${newsreader.variable} ${ibmPlexSans.variable} ${ibmPlexMono.variable} min-h-screen antialiased selection:bg-[var(--ll-term-bg)] selection:text-ink`}
       >
+        {process.env.NODE_ENV === "development" && (
+          <Script
+            src="https://unpkg.com/react-scan/dist/auto.global.js"
+            strategy="beforeInteractive"
+            crossOrigin="anonymous"
+          />
+        )}
         <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>

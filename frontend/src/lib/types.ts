@@ -1,7 +1,7 @@
-export type SourceType = "youtube" | "pdf" | "pptx" | "docx" | "text";
-export type SourceStatus = "queued" | "processing" | "ready" | "needs_transcript" | "failed";
+type SourceType = "youtube" | "pdf" | "pptx" | "docx" | "text";
+type SourceStatus = "queued" | "processing" | "ready" | "needs_transcript" | "failed";
 export type NoteMode = "executive_summary" | "structured_outline" | "key_concepts" | "eli5_cheatsheet";
-export type FlashcardDifficulty = "easy" | "medium" | "hard";
+type FlashcardDifficulty = "easy" | "medium" | "hard";
 export type FlashcardConfidence = "again" | "hard" | "good" | "easy";
 export type QuizDifficulty = "easy" | "medium" | "hard";
 
@@ -37,18 +37,18 @@ export interface CitationRef {
   source_type: string;
 }
 
-export interface NoteBullet {
+interface NoteBullet {
   point: string;
   citation_refs: number[];
 }
 
-export interface NoteSection {
+interface NoteSection {
   heading: string;
   summary: string;
   bullets: NoteBullet[];
 }
 
-export interface KeyTermItem {
+interface KeyTermItem {
   term: string;
   definition: string;
   citation_refs: number[];
@@ -64,7 +64,7 @@ export interface StructuredNotesContent {
   source_map?: CitationRef[];
 }
 
-export interface FlashcardItem {
+interface FlashcardItem {
   id: string;
   front: string;
   back: string;
@@ -79,7 +79,7 @@ export interface FlashcardDeckContent {
   source_map?: CitationRef[];
 }
 
-export interface McqQuestionItem {
+interface McqQuestionItem {
   id: string;
   question: string;
   options: [string, string, string, string];

@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { ChevronLeft, ChevronRight, Download, Eye, Layers, XCircle } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Eye, Layers } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CitationChip } from "@/components/ui/citation-chip";
+import { InlineErrorBanner } from "@/components/workspace/InlineErrorBanner";
 import { generateFlashcards, recordFlashcardProgress } from "@/lib/api";
 import { flashcardsToAnkiCsv, triggerFileDownload } from "@/lib/export";
 import type {
@@ -233,12 +234,7 @@ export function FlashcardsStudio({
         </div>
       </div>
 
-      {error && (
-        <p className="flex items-start gap-2 rounded-[8px] border border-[var(--ll-error-border)] bg-[var(--ll-error-bg)] p-3 text-[13px] text-error">
-          <XCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />
-          <span>{error}</span>
-        </p>
-      )}
+      <InlineErrorBanner message={error} />
 
       {!activeCard ? (
         <div className="rounded-[12px] border border-dashed border-line-strong bg-card p-12 text-center">
