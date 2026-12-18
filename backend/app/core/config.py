@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     port: int = 8000
 
     frontend_url: str = "http://localhost:3000"
-    cors_origin_regex: str = r"^https://.*\.(vercel\.app|workers\.dev|pages\.dev)$"
+    cors_origin_regex: str = r"^(https://.*\.(vercel\.app|workers\.dev|pages\.dev)|http://(localhost|127\.0\.0\.1)(:\d+)?)$"
 
     supabase_url: str = ""
     supabase_service_role_key: str = ""
@@ -45,6 +45,8 @@ class Settings(BaseSettings):
     @property
     def allowed_origins(self) -> list[str]:
         origins = {"http://localhost:3000", "http://127.0.0.1:3000"}
+        if self.app_env == "development":
+            origins.update({"http://localhost:3001", "http://127.0.0.1:3001"})
         if self.frontend_url:
             origins.add(self.frontend_url.rstrip("/"))
         return sorted(origins)

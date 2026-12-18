@@ -33,7 +33,7 @@ export function UnderlineTabs<T extends string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className={cn("flex h-10 items-center gap-6 border-b border-line", className)}
+      className={cn("flex h-10 items-center gap-5 border-b border-line", className)}
     >
       {items.map((item) => {
         const active = value === item.id;
@@ -45,8 +45,8 @@ export function UnderlineTabs<T extends string>({
             aria-selected={active}
             onClick={() => onChange(item.id)}
             className={cn(
-              "relative inline-flex h-10 items-center gap-1.5 whitespace-nowrap px-0 text-sm font-medium transition-colors duration-150 focus-visible:rounded-[4px]",
-              active ? "text-ink" : "text-ink-muted hover:text-ink"
+              "relative inline-flex h-10 items-center gap-1.5 whitespace-nowrap px-0 text-sm font-medium transition-colors duration-[120ms] focus-visible:rounded-[4px] focus-visible:outline-offset-[-2px]",
+              active ? "text-ink" : "text-ink-muted hover:text-ink-2"
             )}
           >
             {item.icon}
@@ -56,12 +56,11 @@ export function UnderlineTabs<T extends string>({
                 layoutId={prefersReducedMotion ? undefined : layoutId}
                 transition={{
                   type: "spring",
-                  stiffness: 520,
+                  stiffness: 420,
                   damping: 40,
-                  mass: 0.7,
                 }}
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 bottom-[-1px] h-[2px] bg-ink"
+                className="pointer-events-none absolute inset-x-0 bottom-[-1px] h-[2px] bg-primary"
               />
             )}
           </button>

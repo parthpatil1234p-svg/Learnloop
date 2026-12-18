@@ -15,20 +15,20 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    "bg-primary text-primary-ink border border-primary shadow-paper-1 hover:bg-primary-hover hover:border-primary-hover active:bg-primary-press active:translate-y-px active:shadow-none",
+    "bg-primary text-primary-ink border border-primary hover:bg-primary-hover hover:border-primary-hover active:bg-primary-press active:translate-y-px",
   secondary:
-    "bg-card text-ink border border-line shadow-paper-1 hover:border-line-hover hover:bg-rail active:bg-sunken active:translate-y-px active:shadow-none",
+    "bg-card text-ink border border-line hover:border-line-hover hover:bg-sunken active:bg-[var(--ll-primary-soft)] active:translate-y-px",
   ghost:
-    "bg-transparent text-ink-2 border border-transparent hover:bg-sunken hover:text-ink active:bg-line",
+    "bg-transparent text-ink-2 border border-transparent hover:bg-[var(--ll-primary-soft)] hover:text-ink active:bg-[var(--ll-primary-soft)]",
   destructive:
-    "bg-card text-error border border-line shadow-paper-1 hover:bg-[var(--ll-error-bg)] hover:border-[var(--ll-error-border)] active:translate-y-px active:shadow-none",
+    "bg-card text-error border border-[var(--ll-danger-border)] hover:bg-[var(--ll-error-bg)] active:translate-y-px",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: "h-[30px] px-3 text-[13px] rounded-[6px] gap-1.5 ll-touch-target",
-  md: "h-9 px-3.5 text-sm rounded-[8px] gap-2 ll-touch-target",
-  lg: "h-11 px-4 text-sm rounded-[8px] gap-2",
-  icon: "h-8 w-8 p-0 text-sm rounded-[6px] ll-touch-target",
+  sm: "h-8 px-3 text-[13px] rounded-[6px] gap-1.5 ll-touch-target",
+  md: "h-9 px-4 text-sm rounded-[6px] gap-2 ll-touch-target",
+  lg: "h-10 px-5 text-sm rounded-[6px] gap-2",
+  icon: "h-9 w-9 p-0 text-sm rounded-[6px] ll-touch-target",
 };
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
@@ -55,7 +55,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         disabled={isDisabled}
         aria-busy={loading || undefined}
         className={cn(
-          "inline-flex shrink-0 items-center justify-center overflow-hidden font-sans font-medium leading-[1.25] tracking-[0.005em] select-none transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-[var(--ease-out)]",
+          "inline-flex shrink-0 items-center justify-center overflow-hidden font-sans font-medium leading-[1.25] select-none transition-[background-color,border-color,color,transform] duration-[120ms] ease-[var(--ease-standard)]",
           !className?.includes("absolute") && "relative",
           SIZE_CLASSES[size],
           loading

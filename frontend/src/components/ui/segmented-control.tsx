@@ -39,6 +39,12 @@ export function SegmentedControl<T extends string>({
     } else if (e.key === "ArrowLeft") {
       e.preventDefault();
       onChange(items[(idx - 1 + items.length) % items.length].id);
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      onChange(items[0].id);
+    } else if (e.key === "End") {
+      e.preventDefault();
+      onChange(items[items.length - 1].id);
     }
   };
 
@@ -48,7 +54,7 @@ export function SegmentedControl<T extends string>({
       aria-label={ariaLabel}
       onKeyDown={handleKeyDown}
       className={cn(
-        "inline-flex h-8 items-center rounded-[8px] border border-line bg-sunken p-[2px]",
+        "inline-flex h-8 items-center rounded-[6px] border border-line bg-rail p-[2px]",
         className
       )}
     >
@@ -64,8 +70,8 @@ export function SegmentedControl<T extends string>({
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(item.id)}
             className={cn(
-              "relative inline-flex h-[26px] items-center gap-1.5 rounded-[6px] px-3 text-[13px] font-medium transition-colors duration-150",
-              active ? "text-ink" : "text-ink-muted hover:text-ink"
+              "relative inline-flex h-[26px] items-center gap-1.5 rounded-[4px] px-3 text-[13px] font-medium transition-colors duration-[120ms]",
+              active ? "text-ink" : "text-ink-2 hover:text-ink"
             )}
           >
             {active && (
@@ -73,12 +79,11 @@ export function SegmentedControl<T extends string>({
                 layoutId={prefersReducedMotion ? undefined : layoutId}
                 transition={{
                   type: "spring",
-                  stiffness: 520,
+                  stiffness: 420,
                   damping: 40,
-                  mass: 0.7,
                 }}
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 rounded-[6px] border border-line bg-card shadow-paper-1"
+                className="pointer-events-none absolute inset-0 rounded-[4px] border border-line bg-card shadow-paper-1"
               />
             )}
             <span className="relative z-10">{item.label}</span>

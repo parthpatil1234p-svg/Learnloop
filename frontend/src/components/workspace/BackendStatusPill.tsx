@@ -44,16 +44,16 @@ export function BackendStatusPill({ dotOnly = false, className }: BackendStatusP
   return (
     <span
       role="status"
-      aria-label="Offline preview mode"
+      aria-label="Offline sample mode"
       title="Server unreachable — interactive sample mode active"
       className={cn(
-        "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-[6px] text-xs text-error",
-        dotOnly ? "w-8" : "px-2",
+        "inline-flex h-6 shrink-0 items-center justify-center gap-1.5 rounded-[4px] border border-[var(--ll-warning-border)] bg-[var(--ll-warning-bg)] font-mono text-xs text-warning",
+        dotOnly ? "w-6" : "px-2",
         className
       )}
     >
-      <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-error" />
-      {!dotOnly && <span className="hidden lg:inline">Offline</span>}
+      <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-warning" />
+      {!dotOnly && <span className="hidden lg:inline">Offline sample</span>}
     </span>
   );
 }

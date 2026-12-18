@@ -259,8 +259,8 @@ export default function HomePage() {
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-ink">
       {/* Static Home Top Bar (56px) */}
-      <header className="h-14 border-b border-line bg-canvas">
-        <div className="mx-auto flex h-full max-w-[1200px] items-center justify-between gap-4 px-4 sm:px-6 2xl:px-8">
+      <header className="sticky top-0 z-30 h-14 border-b border-line bg-canvas">
+        <div className="mx-auto flex h-full max-w-[1280px] items-center justify-between gap-4 px-4 sm:px-6">
           <Link href="/" aria-label="Learnloop Home" className="inline-flex items-center">
             <BrandLogo size="md" />
           </Link>
@@ -271,7 +271,10 @@ export default function HomePage() {
               type="button"
               variant="ghost"
               size="icon"
-              onClick={() => setSettingsOpen(true)}
+              onClick={() => {
+                setOpenMenuId(null);
+                setSettingsOpen(true);
+              }}
               aria-label="Model & API Key Settings"
               title="Model & API Keys"
             >
@@ -295,7 +298,10 @@ export default function HomePage() {
             </Button>
             <AuthAccountButton
               guestLabel="Sign in"
-              onSignInClick={() => setAuthOpen(true)}
+              onSignInClick={() => {
+                setOpenMenuId(null);
+                setAuthOpen(true);
+              }}
               onSignedOut={loadWorkspaceData}
               onAuthUserChange={setUserEmail}
             />
@@ -307,14 +313,17 @@ export default function HomePage() {
         {/* EditorialHero (12-col grid: 7 intake / 5 specimen) */}
         <section
           id="workbench"
-          className="mx-auto max-w-[1200px] px-4 pb-12 pt-10 sm:px-6 lg:pt-16 2xl:px-8"
+          className="mx-auto max-w-[1280px] px-4 pb-6 pt-6 sm:px-6 lg:pb-8 lg:pt-8"
         >
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start lg:gap-6">
             {/* Left Column: Headline + Subhead + Intake Blotter */}
             <div className="lg:col-span-7">
+              <p className="mb-2 font-mono text-xs font-medium uppercase tracking-[0.06em] text-ink-2">
+                THE STUDY WORKBENCH
+              </p>
               <motion.h1
                 {...enterProps(0)}
-                className="font-display text-[clamp(2.5rem,5.2vw,4rem)] font-normal leading-[1.04] tracking-[-0.025em] text-ink [text-wrap:balance]"
+                className="font-display text-[2.25rem] font-medium leading-[1.04] tracking-[-0.02em] text-ink [text-wrap:balance] lg:text-[3.5rem]"
               >
                 Turn any lecture into a{" "}
                 <mark className="ll-mark italic">study notebook</mark>.
@@ -322,16 +331,16 @@ export default function HomePage() {
 
               <motion.p
                 {...enterProps(1)}
-                className="mt-4 max-w-[52ch] text-[18px] leading-[1.6] text-ink-2 [text-wrap:pretty]"
+                className="mt-3 max-w-[52ch] text-[15px] leading-[1.55] text-ink-2 [text-wrap:pretty]"
               >
                 Paste a link, drop a file, or add your notes. Every answer cites its source.
               </motion.p>
 
-              <motion.div {...enterProps(2)} className="mt-6">
+              <motion.div {...enterProps(2)} className="mt-5">
                 <PaperCard
                   padding="blotter"
-                  shadow={2}
-                  className="rounded-[16px]"
+                  shadow={1}
+                  className="rounded-[8px]"
                   onKeyDown={handleIntakeKeyDown}
                 >
                   <UnderlineTabs
@@ -469,10 +478,10 @@ export default function HomePage() {
                         variant="primary"
                         size="lg"
                         loading={busy}
-                        loadingLabel="Creating…"
+                        loadingLabel="Generating…"
                         onClick={handleLaunchStudySet}
                       >
-                        <span>Create notebook</span>
+                        <span>Generate notebook</span>
                         <kbd className="hidden font-mono text-[11px] font-normal opacity-70 lg:inline">
                           ⌘↵
                         </kbd>
@@ -545,7 +554,7 @@ export default function HomePage() {
                       href={`/study/${DEMO_STUDY_SET_ID}`}
                       className="ll-touch-target inline-flex items-center gap-1 text-[13px] font-medium text-ink hover:underline"
                     >
-                      <span>Open sample</span>
+                      <span>Open sample notebook</span>
                       <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
                     </Link>
                   </div>
@@ -564,12 +573,12 @@ export default function HomePage() {
         {/* Study Library Section */}
         <section
           id="study-library"
-          className="mx-auto max-w-[1200px] px-4 pb-16 sm:px-6 2xl:px-8"
+          className="mx-auto max-w-[1280px] px-4 pb-16 sm:px-6"
         >
           {/* Library Section Heading */}
-          <div className="mb-5 mt-8 flex items-baseline justify-between border-b border-line pb-3">
-            <h2 className="font-display text-[24px] font-medium text-ink">
-              Your Study Notebooks
+          <div className="mb-4 mt-4 flex items-baseline justify-between border-b border-line pb-3">
+            <h2 className="font-display text-[24px] font-medium leading-[1.15] tracking-[-0.012em] text-ink lg:text-[28px]">
+              Your study notebooks
             </h2>
             <span className="font-mono text-xs text-ink-muted tabular-nums">
               {studySets.length} {studySets.length === 1 ? "notebook" : "notebooks"}
@@ -577,17 +586,20 @@ export default function HomePage() {
           </div>
 
           {!userEmail && guestNotebookCount > 0 && (
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-line bg-rail px-4 py-3">
-              <p className="text-[13px] text-ink-2">
-                {guestNotebookCount} notebook{guestNotebookCount === 1 ? "" : "s"} saved in this browser. Sign in to keep them synced across devices.
+            <div className="mb-4 flex max-h-[44px] flex-wrap items-center justify-between gap-3 rounded-[6px] border border-[var(--ll-warning-border)] bg-[var(--ll-warning-bg)] px-4 py-2 text-[13px] text-warning">
+              <p>
+                {guestNotebookCount} notebook{guestNotebookCount === 1 ? "" : "s"} saved in this browser. Sign in to keep them synced.
               </p>
               <Button
                 type="button"
                 variant="secondary"
                 size="sm"
-                onClick={() => setAuthOpen(true)}
+                onClick={() => {
+                  setOpenMenuId(null);
+                  setAuthOpen(true);
+                }}
               >
-                Sign in to sync
+                Sign in to save
               </Button>
             </div>
           )}

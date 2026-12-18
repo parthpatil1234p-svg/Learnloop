@@ -8,80 +8,115 @@
   --ll-canvas: #fcfbf7;
   --ll-rail: #f4f2eb;
   --ll-card: #ffffff;
-  --ll-sunken: #efece2;
+  --ll-surface: #ffffff;
+  --ll-sunken: #f8f6f0;
+  --ll-surface-2: #f8f6f0;
   --ll-popover: #ffffff;
-  --ll-overlay: rgba(252, 251, 247, 0.82);
-  --ll-scrim: rgba(17, 19, 24, 0.42);
+  --ll-overlay: rgba(252, 251, 247, 0.92);
+  --ll-scrim: rgba(17, 19, 24, 0.44);
 
   /* Borders & focus */
   --ll-border: #dad6c8;
-  --ll-border-strong: #c4bfae;
-  --ll-border-hover: #b3ad99;
-  --ll-focus: #14213d;
+  --ll-border-strong: #b9b4a3;
+  --ll-border-hover: #b9b4a3;
+  --ll-focus: #0b5fa5;
   --ll-focus-offset: #fcfbf7;
 
   /* Text */
   --ll-ink: #111318;
-  --ll-ink-2: #43454d;
-  --ll-ink-muted: #6b6a64;
+  --ll-ink-2: #3f4450;
+  --ll-ink-muted: #6a6e78;
+  --ll-ink-3: #6a6e78;
   --ll-ink-disabled: #9c9a91;
   --ll-ink-inverse: #fcfbf7;
 
   /* Brand / action */
   --ll-primary: #14213d;
-  --ll-primary-hover: #1d2f57;
-  --ll-primary-press: #0e182c;
+  --ll-primary-hover: #1e3057;
+  --ll-primary-press: #0d172b;
+  --ll-primary-active: #0d172b;
   --ll-primary-ink: #fcfbf7;
+  --ll-on-primary: #fcfbf7;
+  --ll-primary-soft: #e9ecf3;
 
   /* Editorial accents */
   --ll-term: #ffd84d;
-  --ll-term-bg: rgba(255, 216, 77, 0.45);
-  --ll-term-bg-hover: rgba(255, 216, 77, 0.7);
+  --ll-term-bg: #ffd84d;
+  --ll-term-bg-hover: #ffe16b;
+  --ll-term-ink: #111318;
+  --ll-term-rule: #c9a62e;
   --ll-cite: #0b5fa5;
-  --ll-cite-bg: #e3eef8;
-  --ll-cite-border: #b9d3ec;
-  --ll-cite-bg-hover: #d3e4f4;
+  --ll-link: #0b5fa5;
+  --ll-link-hover: #084a82;
+  --ll-link-visited: #5b3a8a;
+  --ll-cite-bg: color-mix(in srgb, var(--ll-link) 10%, transparent);
+  --ll-cite-border: color-mix(in srgb, var(--ll-link) 28%, transparent);
+  --ll-cite-bg-hover: color-mix(in srgb, var(--ll-link) 18%, transparent);
 
-  /* Semantic (+ subtle tints for badges) */
-  --ll-success: #1e6b45;
-  --ll-success-bg: #e6f2ea;
-  --ll-success-border: #bcd9c7;
+  /* Semantic */
+  --ll-success: #1f6b4a;
+  --ll-success-bg: #e7f3ec;
+  --ll-success-border: #a9d3bc;
   --ll-warning: #8a5a00;
-  --ll-warning-bg: #fbf0d2;
-  --ll-warning-border: #e8d29a;
-  --ll-error: #a32a2a;
-  --ll-error-bg: #f8e3e1;
-  --ll-error-border: #e4b5b0;
+  --ll-warning-bg: #fff3d6;
+  --ll-warning-border: #e8cc8a;
+  --ll-error: #b42318;
+  --ll-error-bg: #fdecea;
+  --ll-error-border: #f0b5ae;
+  --ll-danger: #b42318;
+  --ll-danger-bg: #fdecea;
+  --ll-danger-border: #f0b5ae;
   --ll-info: #0b5fa5;
-  --ll-info-bg: #e3eef8;
+  --ll-info-bg: #e9ecf3;
 
-  /* Paper depth (warm-tinted shadows) */
-  --ll-shadow-1: 0 1px 0 rgba(17, 19, 24, 0.04), 0 1px 2px rgba(74, 58, 20, 0.06);
-  --ll-shadow-2: 0 1px 0 rgba(17, 19, 24, 0.04), 0 2px 4px rgba(74, 58, 20, 0.06),
-    0 8px 20px -6px rgba(74, 58, 20, 0.1);
-  --ll-shadow-3: 0 2px 4px rgba(74, 58, 20, 0.08), 0 16px 40px -8px rgba(74, 58, 20, 0.2);
-  --ll-inset-paper: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  /* Paper depth */
+  --ll-shadow-1: 0 1px 2px rgba(17, 19, 24, 0.06);
+  --ll-shadow-2: 0 8px 24px rgba(17, 19, 24, 0.1);
+  --ll-shadow-3: 0 8px 24px rgba(17, 19, 24, 0.1);
+  --ll-inset-paper: none;
 
   /* Radius */
   --ll-r-xs: 4px;
   --ll-r-sm: 6px;
   --ll-r-md: 8px;
   --ll-r-lg: 12px;
-  --ll-r-xl: 16px;
+  --ll-r-xl: 12px;
 
   /* Motion */
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
-  --dur-fast: 150ms;
-  --dur-base: 200ms;
+  --dur-1: 80ms;
+  --dur-2: 120ms;
+  --dur-3: 180ms;
+  --dur-4: 240ms;
+  --dur-5: 420ms;
+  --dur-6: 600ms;
+  --dur-fast: 120ms;
+  --dur-base: 180ms;
   --dur-slow: 240ms;
-  --dur-flip: 320ms;
+  --dur-flip: 420ms;
+
+  /* DESIGN.md short token aliases & rem scale */
+  --canvas: var(--ll-canvas);
+  --rail: var(--ll-rail);
+  --card: var(--ll-card);
+  --ink: var(--ll-ink);
+  --accent: var(--ll-term);
+  --citation: var(--ll-link);
+  --font-xs: 0.75rem;
+  --font-sm: 0.875rem;
+  --font-base: 1rem;
+  --font-lg: 1.125rem;
+  --font-xl: 1.25rem;
+  --font-2xl: 1.5rem;
+  --font-3xl: 1.875rem;
+  --font-4xl: 2.25rem;
 
   /* shadcn compatibility mappings */
   --background: var(--ll-canvas);
   --foreground: var(--ll-ink);
-  --card: var(--ll-card);
   --card-foreground: var(--ll-ink);
   --popover: var(--ll-popover);
   --popover-foreground: var(--ll-ink);
@@ -91,7 +126,6 @@
   --secondary-foreground: var(--ll-ink);
   --muted: var(--ll-rail);
   --muted-foreground: var(--ll-ink-muted);
-  --accent: var(--ll-rail);
   --accent-foreground: var(--ll-ink);
   --destructive: var(--ll-error);
   --destructive-foreground: var(--ll-ink-inverse);
@@ -107,54 +141,66 @@
   --ll-canvas: #141413;
   --ll-rail: #1c1b19;
   --ll-card: #22211e;
-  --ll-sunken: #181715;
-  --ll-popover: #2a2926;
-  --ll-overlay: rgba(20, 20, 19, 0.82);
-  --ll-scrim: rgba(0, 0, 0, 0.6);
+  --ll-surface: #22211e;
+  --ll-sunken: #2a2824;
+  --ll-surface-2: #2a2824;
+  --ll-popover: #22211e;
+  --ll-overlay: rgba(20, 20, 19, 0.92);
+  --ll-scrim: rgba(0, 0, 0, 0.62);
 
   --ll-border: #36332d;
-  --ll-border-strong: #4a463e;
-  --ll-border-hover: #5a554b;
+  --ll-border-strong: #4d4940;
+  --ll-border-hover: #4d4940;
   --ll-focus: #6eb3eb;
   --ll-focus-offset: #141413;
 
   --ll-ink: #f2efe9;
-  --ll-ink-2: #cfcbc1;
-  --ll-ink-muted: #a39e93;
+  --ll-ink-2: #c9c5bc;
+  --ll-ink-muted: #9c978c;
+  --ll-ink-3: #9c978c;
   --ll-ink-disabled: #6e6a61;
   --ll-ink-inverse: #141413;
 
   --ll-primary: #f2efe9;
   --ll-primary-hover: #ffffff;
-  --ll-primary-press: #ddd9ce;
+  --ll-primary-press: #dad5cb;
+  --ll-primary-active: #dad5cb;
   --ll-primary-ink: #141413;
+  --ll-on-primary: #141413;
+  --ll-primary-soft: #2e2c27;
 
   --ll-term: #ffd84d;
-  --ll-term-bg: rgba(255, 216, 77, 0.22);
-  --ll-term-bg-hover: rgba(255, 216, 77, 0.36);
+  --ll-term-bg: rgba(255, 216, 77, 0.14);
+  --ll-term-bg-hover: rgba(255, 216, 77, 0.22);
+  --ll-term-ink: #ffe58a;
+  --ll-term-rule: rgba(255, 216, 77, 0.6);
   --ll-cite: #6eb3eb;
-  --ll-cite-bg: rgba(110, 179, 235, 0.14);
-  --ll-cite-border: rgba(110, 179, 235, 0.35);
-  --ll-cite-bg-hover: rgba(110, 179, 235, 0.24);
+  --ll-link: #6eb3eb;
+  --ll-link-hover: #93c7f2;
+  --ll-link-visited: #c3a6f0;
+  --ll-cite-bg: color-mix(in srgb, var(--ll-link) 12%, transparent);
+  --ll-cite-border: color-mix(in srgb, var(--ll-link) 32%, transparent);
+  --ll-cite-bg-hover: color-mix(in srgb, var(--ll-link) 20%, transparent);
 
-  --ll-success: #6fcf97;
-  --ll-success-bg: rgba(111, 207, 151, 0.12);
-  --ll-success-border: rgba(111, 207, 151, 0.32);
-  --ll-warning: #f2c14e;
-  --ll-warning-bg: rgba(242, 193, 78, 0.12);
-  --ll-warning-border: rgba(242, 193, 78, 0.32);
-  --ll-error: #f28b82;
-  --ll-error-bg: rgba(242, 139, 130, 0.12);
-  --ll-error-border: rgba(242, 139, 130, 0.32);
+  --ll-success: #7dd3a0;
+  --ll-success-bg: #1c2e24;
+  --ll-success-border: #2f5a43;
+  --ll-warning: #ffd166;
+  --ll-warning-bg: #33290f;
+  --ll-warning-border: #5c4a1c;
+  --ll-error: #ff8a80;
+  --ll-error-bg: #351b18;
+  --ll-error-border: #6b2e27;
+  --ll-danger: #ff8a80;
+  --ll-danger-bg: #351b18;
+  --ll-danger-border: #6b2e27;
   --ll-info: #6eb3eb;
-  --ll-info-bg: rgba(110, 179, 235, 0.12);
+  --ll-info-bg: #2e2c27;
 
-  --ll-shadow-1: 0 1px 0 rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.03);
-  --ll-shadow-2: 0 2px 6px rgba(0, 0, 0, 0.35), 0 8px 20px -6px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  --ll-shadow-3: 0 2px 6px rgba(0, 0, 0, 0.5), 0 20px 48px -8px rgba(0, 0, 0, 0.65),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  --ll-inset-paper: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --ll-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --ll-shadow-2: 0 12px 32px rgba(0, 0, 0, 0.55);
+  --ll-shadow-3: 0 12px 32px rgba(0, 0, 0, 0.55);
+  --ll-inset-paper: none;
 
   color-scheme: dark;
 }
@@ -223,7 +269,7 @@ body::before {
   mix-blend-mode: screen;
 }
 
-body > * {
+body > :not([data-ll-portal]) {
   position: relative;
   z-index: 1;
 }
@@ -273,21 +319,38 @@ a[href] {
   background: transparent;
 }
 
-/* Editorial highlights, links, code, & citation tokens */
+/* Editorial highlights, links, code, & citation tokens (DESIGN.md §2.4) */
 mark.ll-mark,
 .marker-highlight {
   background: var(--ll-term-bg);
-  color: inherit;
+  color: var(--ll-term-ink);
   border-radius: 2px;
-  padding: 0 2px;
+  padding: 0 0.12em;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
-  transition: background-color var(--dur-fast) var(--ease-out);
+  transition: background-color var(--dur-2) var(--ease-standard);
 }
 
 mark.ll-mark:hover,
 .marker-highlight:hover {
   background: var(--ll-term-bg-hover);
+}
+
+.dark mark.ll-mark,
+.dark .marker-highlight {
+  text-decoration: underline;
+  text-decoration-color: var(--ll-term-rule);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+
+.dark h1 mark.ll-mark,
+.dark h2 mark.ll-mark,
+.dark .text-hero mark.ll-mark,
+.dark .text-h1 mark.ll-mark,
+.dark .text-h2 mark.ll-mark {
+  background: transparent;
+  text-decoration: none;
 }
 
 .ll-prose a {
@@ -388,13 +451,13 @@ mark.ll-mark:hover,
   );
 }
 
-/* Source jump highlight sweep (600ms left -> right then 400ms fade) */
+/* Source jump highlight sweep (600ms DESIGN.md §5.13) */
 @keyframes ll-passage-flash {
   0% {
     background-size: 0% 100%;
     opacity: 1;
   }
-  60% {
+  70% {
     background-size: 100% 100%;
     opacity: 1;
   }
@@ -408,16 +471,34 @@ mark.ll-mark:hover,
   position: relative;
 }
 
+.ll-source-flash > * {
+  position: relative;
+  z-index: 1;
+}
+
 .ll-source-flash::after {
   content: "";
   position: absolute;
   inset: 0;
+  z-index: 0;
   border-radius: inherit;
   pointer-events: none;
-  background-image: linear-gradient(90deg, var(--ll-term-bg), var(--ll-term-bg));
+  background-image: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--ll-term-bg) 34%, transparent),
+    color-mix(in srgb, var(--ll-term-bg) 34%, transparent)
+  );
   background-repeat: no-repeat;
   background-position: left center;
-  animation: ll-passage-flash 1000ms var(--ease-out) forwards;
+  animation: ll-passage-flash 600ms var(--ease-out) forwards;
+}
+
+.dark .ll-source-flash {
+  color: var(--ll-term-ink);
+}
+
+.dark .ll-source-flash::after {
+  background-image: linear-gradient(90deg, rgba(255, 216, 77, 0.18), rgba(255, 216, 77, 0.18));
 }
 
 /* Status connecting dot + Tutor indicators */

@@ -120,7 +120,7 @@ export function NotesStudio({
   const citationCount = notes?.source_map?.length ?? 0;
 
   return (
-    <div className="mx-auto w-full max-w-[68ch] space-y-6">
+    <div className="mx-auto w-full max-w-[72ch] space-y-6">
       {error && (
         <div className="flex items-start gap-2 rounded-[8px] border border-[var(--ll-error-border)] bg-[var(--ll-error-bg)] p-3 text-[13px] text-error">
           <XCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.5} />

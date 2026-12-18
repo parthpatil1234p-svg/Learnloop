@@ -34,18 +34,15 @@ export const PaperCard = React.forwardRef<HTMLDivElement, PaperCardProps>(
         ref={ref}
         data-surface=""
         className={cn(
-          "relative rounded-[12px] border border-line bg-card text-ink",
+          "relative rounded-[8px] border border-line bg-card text-ink",
           shadow === 2 ? "shadow-paper-2" : "shadow-paper-1",
           interactive &&
-            "transition-[border-color,box-shadow,transform] duration-200 ease-[var(--ease-out)] hover:-translate-y-0.5 hover:border-line-hover hover:shadow-paper-2 active:translate-y-0 active:shadow-paper-1",
+            "transition-[border-color,transform] duration-[160ms] ease-[var(--ease-standard)] hover:-translate-y-px hover:border-line-strong active:translate-y-0",
           PADDING_MAP[padding],
           className
         )}
         style={{
-          boxShadow:
-            shadow === 2
-              ? "var(--ll-shadow-2), var(--ll-inset-paper)"
-              : "var(--ll-shadow-1), var(--ll-inset-paper)",
+          boxShadow: shadow === 2 ? "var(--ll-shadow-2)" : "var(--ll-shadow-1)",
           ...style,
         }}
         {...props}

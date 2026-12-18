@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Loader2, Moon, Sun } from "lucide-react";
+import { ArrowLeft, Moon, Sun } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { useTheme } from "@/components/ThemeProvider";
 import { Button } from "@/components/ui/button";
@@ -30,9 +30,9 @@ function SignInContent() {
   }, []);
 
   return (
-    <main className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col items-center justify-center px-4 py-10 sm:px-6 2xl:px-8">
+    <main className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col items-center justify-start px-4 pt-[clamp(48px,12vh,112px)] pb-10 sm:px-6">
       <div className="w-full max-w-[440px] space-y-4">
-        <PaperCard padding="blotter" shadow={2} className="rounded-[16px]">
+        <PaperCard padding="blotter" shadow={1} className="rounded-[8px] p-[28px]">
           <AuthPanel
             nextPath={safeNext}
             initialError={urlError}
@@ -60,7 +60,7 @@ export default function SignInPage() {
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-ink">
       <header className="border-b border-line bg-canvas">
-        <div className="mx-auto flex h-14 max-w-[1200px] items-center justify-between gap-4 px-4 sm:px-6 2xl:px-8">
+        <div className="mx-auto flex h-14 max-w-[1280px] items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <Link href="/" aria-label="Learnloop Home" className="inline-flex items-center">
               <BrandLogo size="md" />
@@ -94,16 +94,25 @@ export default function SignInPage() {
 
       <Suspense
         fallback={
-          <div className="flex flex-1 items-center justify-center">
-            <Loader2 className="h-5 w-5 animate-spin text-ink-muted" strokeWidth={1.5} />
-          </div>
+          <main
+            aria-busy="true"
+            className="mx-auto flex w-full max-w-[1280px] flex-1 flex-col items-center px-4 pt-[clamp(48px,12vh,112px)] sm:px-6"
+          >
+            <div className="w-full max-w-[440px] rounded-[8px] border border-line bg-card p-[28px] shadow-paper-1 space-y-4">
+              <div className="ll-skeleton h-8 w-3/4 rounded-[4px]" />
+              <div className="ll-skeleton h-4 w-full rounded-[4px]" />
+              <div className="ll-skeleton h-10 w-full rounded-[6px]" />
+              <div className="ll-skeleton h-9 w-full rounded-[6px]" />
+              <div className="ll-skeleton h-10 w-full rounded-[6px]" />
+            </div>
+          </main>
         }
       >
         <SignInContent />
       </Suspense>
 
       <footer className="border-t border-line bg-canvas py-4">
-        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-2 px-4 font-mono text-[11px] text-ink-muted sm:px-6 sm:text-xs 2xl:px-8">
+        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-2 px-4 font-mono text-[11px] text-ink-muted sm:px-6 sm:text-xs">
           <span>Learnloop</span>
           <span>Password · Magic link · Google</span>
         </div>

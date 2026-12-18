@@ -12,7 +12,6 @@ import {
   FolderOpen,
   Info,
   Layers,
-  Loader2,
   MessageSquare,
   MessageSquareText,
   Moon,
@@ -283,12 +282,78 @@ export default function StudyWorkspacePage() {
     setTimeout(() => setHighlightedSourceTitle(null), 1600);
   };
 
+  const closeToolbarOverlays = () => {
+    setFocusPopoverOpen(false);
+    setExportMenuOpen(false);
+    setInfoPopoverOpen(false);
+    setOverflowOpen(false);
+  };
+
+  const openSettingsModal = () => {
+    closeToolbarOverlays();
+    setSettingsOpen(true);
+  };
+
+  const openAuthModal = () => {
+    closeToolbarOverlays();
+    setAuthOpen(true);
+  };
+
   if (loading) {
     return (
-      <div className="flex min-h-[100dvh] items-center justify-center bg-canvas text-ink">
-        <div className="flex items-center gap-3 font-mono text-sm text-ink-2">
-          <Loader2 className="h-4 w-4 animate-spin text-ink-muted" strokeWidth={1.5} />
-          <span>Loading study notebook…</span>
+      <div
+        aria-busy="true"
+        aria-label="Loading study notebook"
+        className="flex h-[100dvh] flex-col overflow-hidden bg-canvas text-ink"
+      >
+        <header className="flex h-14 shrink-0 items-center justify-between border-b border-line bg-[var(--ll-overlay)] px-4 md:h-12">
+          <div className="flex items-center gap-3">
+            <div className="ll-skeleton h-7 w-7 rounded-[6px]" />
+            <div className="ll-skeleton h-4 w-44 rounded-[6px]" />
+            <div className="ll-skeleton hidden h-7 w-56 rounded-[6px] lg:block" />
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="ll-skeleton hidden h-7 w-28 rounded-[6px] lg:block" />
+            <div className="ll-skeleton h-7 w-20 rounded-[6px]" />
+          </div>
+        </header>
+
+        <div className="flex min-h-0 flex-1 overflow-hidden">
+          <aside className="hidden w-[280px] shrink-0 border-r border-line bg-rail p-4 xl:block">
+            <div className="ll-skeleton mb-4 h-4 w-24 rounded-[6px]" />
+            <div className="space-y-3">
+              <div className="ll-skeleton h-16 w-full rounded-[8px]" />
+              <div className="ll-skeleton h-16 w-full rounded-[8px]" />
+              <div className="ll-skeleton h-16 w-full rounded-[8px]" />
+            </div>
+          </aside>
+
+          <main className="min-w-0 flex-1 overflow-hidden px-5 py-8 sm:px-8 sm:py-10">
+            <div className="mx-auto max-w-[72ch] space-y-5">
+              <div className="ll-skeleton h-4 w-32 rounded-[6px]" />
+              <div className="ll-skeleton h-10 w-3/4 rounded-[8px]" />
+              <div className="space-y-2.5 pt-2">
+                <div className="ll-skeleton h-4 w-full rounded-[6px]" />
+                <div className="ll-skeleton h-4 w-[92%] rounded-[6px]" />
+                <div className="ll-skeleton h-4 w-[84%] rounded-[6px]" />
+              </div>
+              <div className="space-y-3 pt-4">
+                <div className="ll-skeleton h-6 w-1/2 rounded-[6px]" />
+                <div className="ll-skeleton h-4 w-full rounded-[6px]" />
+                <div className="ll-skeleton h-4 w-[88%] rounded-[6px]" />
+                <div className="ll-skeleton h-4 w-[76%] rounded-[6px]" />
+              </div>
+            </div>
+          </main>
+
+          <aside className="hidden w-[360px] shrink-0 border-l border-line bg-canvas p-4 lg:block xl:w-[400px]">
+            <div className="ll-skeleton mb-4 h-5 w-36 rounded-[6px]" />
+            <div className="space-y-2.5">
+              <div className="ll-skeleton h-11 w-full rounded-[8px]" />
+              <div className="ll-skeleton h-11 w-full rounded-[8px]" />
+              <div className="ll-skeleton h-11 w-5/6 rounded-[8px]" />
+            </div>
+          </aside>
         </div>
       </div>
     );
@@ -339,28 +404,28 @@ export default function StudyWorkspacePage() {
         {liveStatusMsg}
       </div>
 
-      {/* Single Sticky StudioBar (48px) */}
+      {/* Single Sticky StudioBar (48px desktop & mobile) */}
       <header
         ref={toolbarPopoverRef}
         className={cn(
-          "sticky top-0 z-30 flex h-12 shrink-0 items-center justify-between gap-2 bg-[var(--ll-overlay)] px-4 backdrop-blur-[10px] backdrop-saturate-[1.1] transition-[border-color] duration-150",
+          "sticky top-0 z-30 flex h-12 shrink-0 items-center justify-between gap-2 bg-card px-3 transition-[border-color] duration-[120ms]",
           scrolledContent ? "border-b border-line" : "border-b border-line/70"
         )}
       >
         {/* Left Identity + Mode Switcher */}
-        <div className="flex min-w-0 items-center gap-2.5">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
           <Link
             href="/"
             aria-label="Back to Learnloop workbench"
             title="Learnloop home"
-            className="ll-touch-target inline-flex h-8 w-8 items-center justify-center rounded-[6px] transition-colors hover:bg-sunken"
+            className="ll-touch-target inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] transition-colors hover:bg-[var(--ll-primary-soft)]"
           >
             <BrandLogo size="xs" markOnly />
           </Link>
 
           <h1
             title={detail.study_set.title}
-            className="max-w-[20ch] truncate font-sans text-[14px] font-medium text-ink sm:max-w-[28ch]"
+            className="min-w-0 flex-[0_1_auto] max-w-[clamp(12ch,30vw,44ch)] truncate font-sans text-[14px] font-semibold text-ink"
           >
             {detail.study_set.title}
           </h1>
@@ -392,7 +457,7 @@ export default function StudyWorkspacePage() {
 
         {/* Right Tools Cluster */}
         <div className="flex shrink-0 items-center gap-1">
-          {/* Format Select (>=1280px, Notes mode) */}
+          {/* Format Select (>=1024px, Notes mode) */}
           {centerTab === "notes" && (
             <select
               aria-label="Study note format"
@@ -401,7 +466,7 @@ export default function StudyWorkspacePage() {
                 const nextMode = e.target.value as NoteMode;
                 setSelectedNoteMode(nextMode);
               }}
-              className="hidden h-[30px] rounded-[6px] border border-line bg-card px-2.5 text-[13px] font-medium text-ink shadow-paper-1 transition-colors hover:border-line-hover focus:border-[var(--ll-focus)] focus:outline-none xl:inline-flex"
+              className="hidden h-8 w-[120px] rounded-[6px] border border-line bg-card px-2.5 text-[13px] font-medium text-ink transition-colors hover:border-line-hover focus:border-[var(--ll-focus)] focus:outline-none lg:inline-flex xl:w-auto"
             >
               {NOTE_MODE_OPTIONS.map((opt) => (
                 <option key={opt.id} value={opt.id}>
@@ -411,8 +476,8 @@ export default function StudyWorkspacePage() {
             </select>
           )}
 
-          {/* Focus Topic Trigger / Chip (>=1280px) */}
-          <div className="relative hidden xl:block">
+          {/* Focus Topic Trigger / Chip (>=1024px) */}
+          <div className="relative hidden lg:block">
             {focusTopic ? (
               <div className="inline-flex h-[30px] items-center gap-1 rounded-[6px] border border-line bg-sunken px-2 text-xs text-ink">
                 <button
@@ -423,7 +488,7 @@ export default function StudyWorkspacePage() {
                     setExportMenuOpen(false);
                     setInfoPopoverOpen(false);
                   }}
-                  className="max-w-[18ch] truncate font-medium hover:underline"
+                  className="max-w-[12ch] truncate font-medium hover:underline xl:max-w-[18ch]"
                   title={`Focus topic: ${focusTopic}`}
                 >
                   Focus: {focusTopic}
@@ -445,6 +510,8 @@ export default function StudyWorkspacePage() {
                 type="button"
                 variant="ghost"
                 size="sm"
+                aria-label="Focus on a topic"
+                title="Focus on a topic"
                 onClick={() => {
                   setFocusDraft(focusTopic);
                   setFocusPopoverOpen((v) => !v);
@@ -454,7 +521,7 @@ export default function StudyWorkspacePage() {
                 aria-expanded={focusPopoverOpen}
               >
                 <Crosshair className="h-4 w-4" strokeWidth={1.5} />
-                <span>Focus</span>
+                <span className="hidden xl:inline">Focus</span>
               </Button>
             )}
 
@@ -504,8 +571,8 @@ export default function StudyWorkspacePage() {
             )}
           </div>
 
-          {/* Regenerate Ghost Button (>=1280px) */}
-          <div className="hidden xl:block">
+          {/* Regenerate Ghost Button (>=1024px) */}
+          <div className="hidden lg:block">
             <Button
               type="button"
               variant="ghost"
@@ -529,8 +596,8 @@ export default function StudyWorkspacePage() {
             </Button>
           </div>
 
-          {/* Export Menu Button (>=1280px) */}
-          <div className="relative hidden xl:block">
+          {/* Export Menu Button (>=1024px) */}
+          <div className="relative hidden lg:block">
             <Button
               type="button"
               variant="ghost"
@@ -663,10 +730,7 @@ export default function StudyWorkspacePage() {
                   variant="secondary"
                   size="sm"
                   className="mt-3 w-full"
-                  onClick={() => {
-                    setInfoPopoverOpen(false);
-                    setSettingsOpen(true);
-                  }}
+                  onClick={openSettingsModal}
                 >
                   <Settings className="h-3.5 w-3.5" strokeWidth={1.5} />
                   <span>Model & API Keys</span>
@@ -711,7 +775,7 @@ export default function StudyWorkspacePage() {
             <AuthAccountButton
               guestLabel="Sign in"
               compact
-              onSignInClick={() => setAuthOpen(true)}
+              onSignInClick={openAuthModal}
               onSignedOut={handleSignedOut}
             />
           </div>
@@ -719,14 +783,17 @@ export default function StudyWorkspacePage() {
           {/* Backend Status Dot (ALWAYS visible across 375..1440px) */}
           <BackendStatusPill dotOnly />
 
-          {/* Overflow Menu (<1280px) */}
+          {/* Overflow Menu (<1024px) */}
           <Button
             type="button"
             variant="ghost"
             size="icon"
             aria-label="More workspace options"
-            onClick={() => setOverflowOpen(true)}
-            className="xl:hidden"
+            onClick={() => {
+              closeToolbarOverlays();
+              setOverflowOpen(true);
+            }}
+            className="lg:hidden"
           >
             <MoreHorizontal className="h-4 w-4" strokeWidth={1.5} />
           </Button>
@@ -793,9 +860,9 @@ export default function StudyWorkspacePage() {
           <div
             ref={centerScrollRef}
             onScroll={(e) => setScrolledContent(e.currentTarget.scrollTop > 8)}
-            className="flex-1 overflow-y-auto overscroll-contain px-5 py-6 pb-20 lg:px-8 lg:py-8 lg:pb-10"
+            className="flex-1 overflow-y-auto overscroll-contain px-4 pt-5 pb-24 lg:px-6 lg:pt-8 lg:pb-24"
           >
-            <div className="mx-auto max-w-[72ch] space-y-6">
+            <div className="mx-auto max-w-[760px] space-y-6">
               {pendingTranscriptSource && (
                 <div className="flex flex-col gap-3 rounded-[12px] border border-[var(--ll-warning-border)] bg-[var(--ll-warning-bg)] p-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-start gap-2.5">
@@ -869,14 +936,14 @@ export default function StudyWorkspacePage() {
           </div>
         </main>
 
-        {/* Right Tutor Drawer (docked >=1280px, overlay sheet 1024..1279px, full tab <1024px) */}
+        {/* Right Tutor Drawer (docked >=1024px, full tab <1024px) */}
         <div
           className={cn(
             "h-full shrink-0",
             mobilePane === "chat"
               ? "block w-full lg:hidden"
               : tutorOpen
-                ? "hidden xl:block xl:w-[400px]"
+                ? "hidden lg:block lg:w-[340px] xl:w-[400px]"
                 : "hidden"
           )}
         >
@@ -888,32 +955,12 @@ export default function StudyWorkspacePage() {
             onClose={() => setTutorOpen(false)}
           />
         </div>
-
-        {tutorOpen && mobilePane !== "chat" && (
-          <div className="fixed inset-x-0 bottom-0 top-12 z-40 hidden lg:flex lg:justify-end xl:hidden">
-            <button
-              type="button"
-              aria-label="Close tutor drawer"
-              onClick={() => setTutorOpen(false)}
-              className="fixed inset-0 top-12 bg-[var(--ll-scrim)]"
-            />
-            <div className="relative z-10 h-full w-[min(420px,100vw)] shadow-paper-3">
-              <TutorChatDrawer
-                studySetId={studySetId}
-                initialMessages={detail.chat_messages}
-                hasReadySources={hasReadySources}
-                onCitationClick={handleCitationClick}
-                onClose={() => setTutorOpen(false)}
-              />
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Mobile Bottom Tab Bar (<1024px) */}
       <nav
         aria-label="Workspace sections"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-[var(--ll-overlay)] backdrop-blur-[10px] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-card lg:hidden"
         style={{
           height: "calc(56px + env(safe-area-inset-bottom))",
           paddingBottom: "env(safe-area-inset-bottom)",
@@ -1067,10 +1114,7 @@ export default function StudyWorkspacePage() {
                 type="button"
                 variant="ghost"
                 className="w-full justify-start"
-                onClick={() => {
-                  setOverflowOpen(false);
-                  setSettingsOpen(true);
-                }}
+                onClick={openSettingsModal}
               >
                 <Settings className="h-4 w-4" strokeWidth={1.5} />
                 <span>AI Provider & BYOK</span>
@@ -1092,10 +1136,7 @@ export default function StudyWorkspacePage() {
                 type="button"
                 variant="ghost"
                 className="w-full justify-start lg:hidden"
-                onClick={() => {
-                  setOverflowOpen(false);
-                  setAuthOpen(true);
-                }}
+                onClick={openAuthModal}
               >
                 <Info className="h-4 w-4" strokeWidth={1.5} />
                 <span>Account & guest sync</span>

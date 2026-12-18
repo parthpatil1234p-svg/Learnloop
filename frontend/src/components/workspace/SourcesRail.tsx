@@ -62,6 +62,7 @@ export function SourcesRail({
   const [railError, setRailError] = useState("");
   const [busy, setBusy] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [railDragOver, setRailDragOver] = useState(false);
   const [error, setError] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const rowRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -129,12 +130,17 @@ export function SourcesRail({
   const handleFileUpload = async (file: File) => {
     setBusy(true);
     setError("");
+    setRailError("");
     try {
       await ingestFileSource(studySetId, file);
       await onSourcesChanged();
       setModalOpen(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to process document");
+      const msg = err instanceof Error ? err.message : "Failed to process document";
+      setError(msg);
+      if (!modalOpen) {
+        setRailError(msg);
+      }
     } finally {
       setBusy(false);
     }
@@ -258,8 +264,36 @@ export function SourcesRail({
   return (
     <aside
       data-surface=""
-      className="flex h-full flex-col justify-between bg-rail lg:border-r lg:border-line"
+      onDragOver={(e) => {
+        if (isDemo) return;
+        e.preventDefault();
+        setRailDragOver(true);
+      }}
+      onDragLeave={(e) => {
+        if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+        setRailDragOver(false);
+      }}
+      onDrop={(e) => {
+        if (isDemo) return;
+        e.preventDefault();
+        setRailDragOver(false);
+        const file = e.dataTransfer.files?.[0];
+        if (file) {
+          void handleFileUpload(file);
+        }
+      }}
+      className="relative flex h-full flex-col justify-between bg-rail lg:border-r lg:border-line"
     >
+      {railDragOver && !isDemo && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-2 z-20 flex items-center justify-center rounded-[8px] border border-dashed border-primary bg-[var(--ll-overlay)] px-4 text-center"
+        >
+          <span className="font-sans text-[13px] font-medium text-ink">
+            Drop file to add source
+          </span>
+        </div>
+      )}
       <div className="flex-1 overflow-y-auto overscroll-contain">
         <div className="flex items-center justify-between border-b border-line px-4 py-3">
           <div className="flex items-center gap-2">
@@ -306,9 +340,9 @@ export function SourcesRail({
                   rowRefs.current[src.id] = el;
                 }}
                 className={cn(
-                  "group relative min-h-[56px] px-4 py-3 transition-colors duration-150",
+                  "group relative min-h-[56px] px-4 py-3 transition-colors duration-[120ms]",
                   isActive
-                    ? "border-l-2 border-l-ink bg-card pl-[14px]"
+                    ? "border-l-2 border-l-primary bg-[var(--ll-primary-soft)] pl-[14px]"
                     : "hover:bg-sunken",
                   isHighlighted && "ll-source-flash"
                 )}
@@ -320,10 +354,10 @@ export function SourcesRail({
                     className="flex min-w-0 flex-1 items-start gap-2.5 rounded-[4px] text-left focus-visible:outline-2"
                   >
                     <span className="mt-0.5">{renderIcon(src.source_type)}</span>
-                    <span className="min-w-0">
+                    <span className="min-w-0 flex-1">
                       <span
                         title={src.title}
-                        className="line-clamp-2 block text-[14px] font-medium leading-snug text-ink"
+                        className="line-clamp-2 [overflow-wrap:anywhere] text-[13px] font-medium leading-snug text-ink"
                       >
                         {src.title}
                       </span>
